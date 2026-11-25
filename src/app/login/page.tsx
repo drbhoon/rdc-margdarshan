@@ -107,10 +107,7 @@ export default function LoginPage() {
           <h1>MARGDARSHAN — MENTORING PLATFORM OF RDC</h1>
           <p>
             Prepare, meet, agree actions, follow through and reflect across a
-            guided 12-session mentoring journey for RDC employees.{" "}
-            <span lang="hi">
-              तैयारी करें, बातचीत करें, कार्य तय करें और प्रगति को सहेजें।
-            </span>
+            guided 12-session mentoring journey for RDC employees.
           </p>
         </div>
         <figure className="hero-photo">

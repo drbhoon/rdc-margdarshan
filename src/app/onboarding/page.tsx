@@ -267,8 +267,8 @@ function ProfileForm({
       await refresh();
       setMessage(
         assessment
-          ? "✓ Saved Confirmation: Your DISC communication reflection has been saved successfully! / आपका DISC आत्मचिंतन सफलतापूर्वक सहेजा गया।"
-          : "✓ Saved Confirmation: Your profile and availability have been saved successfully! / आपकी प्रोफ़ाइल और उपलब्धता सफलतापूर्वक सहेजी गई।",
+          ? "✓ Saved Confirmation: Your DISC communication reflection has been saved successfully!"
+          : "✓ Saved Confirmation: Your profile and availability have been saved successfully!",
       );
       if (assessment) {
         setNextStepPrompt({
@@ -356,8 +356,7 @@ function ProfileForm({
         </p>
         <p className="message">
           Your saved profile is available to programme administrators and your
-          mentoring counterpart. Share only what you want recorded. English and
-          Hindi are accepted.
+          mentoring counterpart. Share only what you want recorded.
         </p>
 
         {error && (
@@ -379,7 +378,7 @@ function ProfileForm({
           >
             <div className="form-row">
               <label>
-                Highest Qualification / उच्चतम योग्यता
+                Highest Qualification
                 <input
                   name="highestQualification"
                   defaultValue={user.highestQualification ?? ""}
@@ -387,7 +386,7 @@ function ProfileForm({
                 />
               </label>
               <label>
-                Location &amp; Plant Site / कार्यस्थल एवं प्लांट
+                Location &amp; Plant Site
                 <input
                   name="location"
                   defaultValue={user.location ?? ""}
@@ -397,7 +396,7 @@ function ProfileForm({
             </div>
 
             <label>
-              Career goals / करियर के लक्ष्य
+              Career goals
               <textarea
                 name="careerGoals"
                 defaultValue={user.careerGoals ?? ""}
@@ -407,7 +406,7 @@ function ProfileForm({
             </label>
 
             <fieldset className="feedback-question">
-              <legend>Competencies to develop or share / कौशल</legend>
+              <legend>Competencies to develop or share</legend>
               <div className="grid">
                 {COMPETENCIES.map((topic) => (
                   <label key={topic} className="checkbox">
@@ -424,7 +423,7 @@ function ProfileForm({
             </fieldset>
 
             <label>
-              Development priorities (one per line) / विकास की प्राथमिकताएँ
+              Development priorities (one per line)
               <textarea
                 name="challenges"
                 defaultValue={user.challenges.join("\n")}
@@ -438,7 +437,7 @@ function ProfileForm({
             <div className="form-row">
               <div>
                 <label>
-                  Availability (Select Date &amp; Time) / उपलब्धता (दिनांक और समय चुनें)
+                  Availability (Select Date &amp; Time)
                   <div
                     style={{
                       display: "grid",
@@ -451,12 +450,14 @@ function ProfileForm({
                     <input
                       type="datetime-local"
                       value={pickerDateTime}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
                       onChange={(e) => setPickerDateTime(e.target.value)}
                       aria-label="Select availability date and start time"
                     />
                     <input
                       type="time"
                       value={pickerEndTime}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
                       onChange={(e) => setPickerEndTime(e.target.value)}
                       aria-label="Optional end time"
                       title="Optional End Time"
@@ -541,7 +542,7 @@ function ProfileForm({
                 )}
               </div>
               <label>
-                How I prefer to communicate / संवाद की पसंद
+                How I prefer to communicate
                 <input
                   name="commStyleNotes"
                   defaultValue={user.commStyleNotes ?? ""}
@@ -628,9 +629,6 @@ function ProfileForm({
             <div className="badge-row">
               <span className="status-pill status-completed">
                 Recorded Style: {user.discStyle}
-              </span>
-              <span className="badge" lang="hi">
-                {userDisc.hindiName}
               </span>
             </div>
             <h3>{userDisc.name}</h3>

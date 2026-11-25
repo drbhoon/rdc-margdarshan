@@ -109,9 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: "{}",
     });
     if (!r.ok) {
-      alert(
-        "Sign out failed. Please retry. / साइन आउट नहीं हुआ। फिर से कोशिश करें।",
-      );
+      alert("Sign out failed. Please retry.");
       return;
     }
     setUser(null);

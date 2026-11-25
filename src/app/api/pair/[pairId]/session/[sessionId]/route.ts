@@ -84,10 +84,36 @@ export const PUT = protectedRoute(
       });
       if (!previous) throw new AccessError(404, "Session not found.");
 
+      const hasQaOrNotesPayload =
+        [
+          "agenda",
+          "preSessionNotes",
+          "discussionPoints",
+          "insights",
+          "commitments",
+          "supportNeeded",
+          "postSessionReflectionMentee",
+          "mentorComments",
+          "postSessionReflectionMentor",
+          "meetingNotes",
+          "transcriptionNotes",
+          "mentorTranscription",
+          "menteeTranscription",
+        ].some((k) => body[k] !== undefined);
+
+      const isCompletingOrMissing =
+        body.status === "COMPLETED" || body.status === "MISSED";
+
+      const isScheduleOnlyUpdate =
+        !hasQaOrNotesPayload &&
+        !isCompletingOrMissing &&
+        (body.scheduledTime !== undefined || body.googleMeetLink !== undefined);
+
       const isMergeableUpdate =
         body.mentorTranscription !== undefined ||
         body.menteeTranscription !== undefined ||
-        body.markMeetingJoined === true;
+        body.markMeetingJoined === true ||
+        isScheduleOnlyUpdate;
 
       if (!isMergeableUpdate && body.version !== previous.version)
         throw new AccessError(
@@ -118,8 +144,14 @@ export const PUT = protectedRoute(
 
       const isReworkMode = previous.status === "RESCHEDULED";
 
-      // Sequential Week Restriction: Cannot jump ahead to schedule/complete Week N while an earlier week < N is still pending
-      if (previous.weekNumber > 1 && !isReopeningWeek && ! body.markMeetingJoined) {
+      // Sequential Week Restriction: Cannot jump ahead to submit Q&A or complete Week N while an earlier week < N is still pending.
+      // Advance scheduling (setting Meeting Date & Time) on upcoming weeks is permitted.
+      if (
+        previous.weekNumber > 1 &&
+        !isReopeningWeek &&
+        !body.markMeetingJoined &&
+        !isScheduleOnlyUpdate
+      ) {
         const earlierSessions = await tx.session.findMany({
           where: {
             pairId,

@@ -165,12 +165,12 @@ const themes: Record<number, string> = {
 };
 
 const fields = [
-  ["agenda", "Agenda / चर्चा की योजना"],
-  ["preSessionNotes", "Preparation / तैयारी"],
-  ["discussionPoints", "What we discussed / चर्चा के मुख्य बिंदु"],
-  ["insights", "Learning & insights / सीख"],
-  ["commitments", "Commitments / संकल्प"],
-  ["supportNeeded", "Support needed / सहयोग"],
+  ["agenda", "Agenda"],
+  ["preSessionNotes", "Preparation"],
+  ["discussionPoints", "What we discussed"],
+  ["insights", "Learning & insights"],
+  ["commitments", "Commitments"],
+  ["supportNeeded", "Support needed"],
 ] as const;
 
 const displayTime = (value: string) =>
@@ -180,10 +180,17 @@ const displayTime = (value: string) =>
     timeStyle: "short",
   }) + " IST";
 
-const istInput = (value: string | null) =>
-  value
-    ? new Date(new Date(value).getTime() + 19800000).toISOString().slice(0, 16)
-    : "";
+function parseIstParts(value: string | null): { date: string; time: string } {
+  if (!value) return { date: "", time: "" };
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) return { date: "", time: "" };
+  const ist = new Date(parsed.getTime() + 19800000);
+  const iso = ist.toISOString();
+  return {
+    date: iso.slice(0, 10),
+    time: iso.slice(11, 16),
+  };
+}
 
 type Send = (path: string, method: string, body: unknown) => Promise<boolean>;
 
@@ -231,8 +238,14 @@ function SessionEditor({
   const [meetingNotesDraft, setMeetingNotesDraft] = useState(
     record.meetingNotes || "",
   );
+  const initialSchedule = parseIstParts(record.scheduledTime);
+  const [scheduleDate, setScheduleDate] = useState(initialSchedule.date);
+  const [scheduleTime, setScheduleTime] = useState(initialSchedule.time);
+  const [scheduleTouched, setScheduleTouched] = useState(false);
+  const lastScheduledTimeRef = useRef<string | null>(record.scheduledTime);
+
   const [summarizingMinutes, setSummarizingMinutes] = useState(false);
-  const [speechLang, setSpeechLang] = useState<"en-IN" | "hi-IN" | "en-US">("en-IN");
+  const [speechLang, setSpeechLang] = useState<"en-IN" | "en-US">("en-IN");
   const [interimTranscript, setInterimTranscript] = useState("");
   const [copiedTranscript, setCopiedTranscript] = useState(false);
   const [localMeetingJoined, setLocalMeetingJoined] = useState(
@@ -272,6 +285,7 @@ function SessionEditor({
   const isCompletedOrMissedLocked =
     record.status === "COMPLETED" || record.status === "MISSED";
   const isReworkActive = record.status === "RESCHEDULED";
+  const scheduleBlocked = blocked || isCompletedOrMissedLocked;
   const effectiveBlocked =
     blocked || isFutureLockedWeek || isCompletedOrMissedLocked;
   const hasJoinedMeeting = Boolean(
@@ -324,6 +338,11 @@ function SessionEditor({
   useEffect(() => {
     if (record.id !== lastRecordIdRef.current) {
       lastRecordIdRef.current = record.id;
+      lastScheduledTimeRef.current = record.scheduledTime;
+      const nextSched = parseIstParts(record.scheduledTime);
+      setScheduleDate(nextSched.date);
+      setScheduleTime(nextSched.time);
+      setScheduleTouched(false);
       const initialNotes = mySavedTranscript || "";
       transcriptionRef.current = initialNotes;
       interimRef.current = "";
@@ -335,8 +354,16 @@ function SessionEditor({
       return;
     }
 
-    if (!dirty && !isTranscribingRef.current) {
-      form.current?.reset();
+    if (record.scheduledTime !== lastScheduledTimeRef.current) {
+      lastScheduledTimeRef.current = record.scheduledTime;
+      if (!scheduleTouched) {
+        const nextSched = parseIstParts(record.scheduledTime);
+        setScheduleDate(nextSched.date);
+        setScheduleTime(nextSched.time);
+      }
+    }
+
+    if (!dirty && !scheduleTouched && !isTranscribingRef.current) {
       if (mySavedTranscript && mySavedTranscript !== transcriptionRef.current) {
         transcriptionRef.current = mySavedTranscript;
         setTranscriptionDraft(mySavedTranscript);
@@ -348,9 +375,11 @@ function SessionEditor({
   }, [
     base,
     dirty,
+    scheduleTouched,
     mySavedTranscript,
     meetingNotesDraft,
     record.id,
+    record.scheduledTime,
     record.meetingNotes,
     record.isRecordingConsentGranted,
   ]);
@@ -859,13 +888,13 @@ function SessionEditor({
   };
 
   const menteeFieldList: Array<[keyof SessionRecord, string]> = [
-    ["agenda", "1. Agenda / चर्चा की योजना"],
-    ["preSessionNotes", "2. Preparation / तैयारी"],
-    ["discussionPoints", "3. What we discussed / चर्चा के मुख्य बिंदु"],
-    ["insights", "4. Learning & insights / सीख"],
-    ["commitments", "5. Commitments & Experiments / संकल्प"],
-    ["supportNeeded", "6. Support needed / सहयोग"],
-    ["postSessionReflectionMentee", "7. Mentee Reflection / मेंटी का आत्मचिंतन"],
+    ["agenda", "1. Agenda"],
+    ["preSessionNotes", "2. Preparation"],
+    ["discussionPoints", "3. What we discussed"],
+    ["insights", "4. Learning & insights"],
+    ["commitments", "5. Commitments & Experiments"],
+    ["supportNeeded", "6. Support needed"],
+    ["postSessionReflectionMentee", "7. Mentee Reflection"],
   ];
 
   const requestMenteeSubmit = () => {
@@ -903,7 +932,7 @@ function SessionEditor({
       setEditorFeedback({
         section: "mentee",
         type: "success",
-        text: "✓ Saved Confirmation: Your Mentee Q&A preparation & answers have been permanently recorded! / आपके उत्तर सफलतापूर्वक सहेजे गए।",
+        text: "✓ Saved Confirmation: Your Mentee Q&A preparation & answers have been permanently recorded!",
       });
       setNextStepPrompt({
         title: `✅ Mentee Q&A Submitted (Week ${record.weekNumber})`,
@@ -970,7 +999,7 @@ function SessionEditor({
       setEditorFeedback({
         section: "mentor",
         type: "success",
-        text: "✓ Saved Confirmation: Your Mentor feedback, guidance & reflection have been permanently recorded! / आपका मार्गदर्शन सफलतापूर्वक सहेजा गया।",
+        text: "✓ Saved Confirmation: Your Mentor feedback, guidance & reflection have been permanently recorded!",
       });
       setNextStepPrompt({
         title: `✅ Mentor Feedback Submitted (Week ${record.weekNumber})`,
@@ -1003,18 +1032,61 @@ function SessionEditor({
   )}`;
   const canonicalRoomUrl = `https://meet.ffmuc.net/${roomName}`;
 
+  async function saveMeetingSchedule() {
+    if (scheduleBlocked) return;
+    if (!scheduleDate) {
+      setEditorFeedback({
+        section: "logistics",
+        type: "error",
+        text: "⚠️ Please select the Meeting Date (IST) before clicking Save Meeting Schedule.",
+      });
+      return;
+    }
+    const cleanTime = (scheduleTime || "15:00").slice(0, 5);
+    if (!scheduleTime) {
+      setScheduleTime(cleanTime);
+    }
+    const isoScheduled = `${scheduleDate}T${cleanTime}:00+05:30`;
+    const payload: Record<string, unknown> = {
+      version: record.version,
+      scheduledTime: isoScheduled,
+      googleMeetLink: record.googleMeetLink || canonicalRoomUrl,
+    };
+
+    if (await send("/session/" + record.id, "PUT", payload)) {
+      setScheduleTouched(false);
+      setDirty(false);
+      dirtyChanged(record.id, false);
+      setEditorFeedback({
+        section: "logistics",
+        type: "success",
+        text: `✓ Saved Confirmation: Week ${record.weekNumber} Meeting Date & Time scheduled for ${displayTime(isoScheduled)}!`,
+      });
+    } else {
+      setEditorFeedback({
+        section: "logistics",
+        type: "error",
+        text: "⚠️ Unable to save meeting schedule. Please try again.",
+      });
+    }
+  }
+
   async function saveLogisticsAndMinutes(
     e?: FormEvent<HTMLFormElement>,
     targetSection: "logistics" | "minutes" = "logistics",
     explicitTranscript?: string,
   ) {
     if (e) e.preventDefault();
+    if (targetSection === "logistics") {
+      await saveMeetingSchedule();
+      return;
+    }
     if (!form.current) return;
     if (isFutureLockedWeek) {
       setEditorFeedback({
         section: targetSection,
         type: "error",
-        text: `⚠️ Week ${record.weekNumber} is locked while Week ${firstPendingWeek} is still in progress. Please complete Week ${firstPendingWeek} first.`,
+        text: `⚠️ Week ${record.weekNumber} Q&A and meeting minutes unlock once Week ${firstPendingWeek} is completed. (You can already schedule Week ${record.weekNumber}'s Meeting Date & Time above!)`,
       });
       return;
     }
@@ -1050,19 +1122,14 @@ function SessionEditor({
     }
 
     payload.status = record.status || base.status;
-    const date = String(data.get("scheduledTime") ?? "");
-    if (targetSection === "logistics" && !date) {
-      setEditorFeedback({
-        section: "logistics",
-        type: "error",
-        text: "⚠️ Please select the Meeting Date & Time (IST) before clicking Save Meeting Schedule.",
-      });
-      return;
+    if (scheduleDate) {
+      const cleanTime = (scheduleTime || "15:00").slice(0, 5);
+      payload.scheduledTime = `${scheduleDate}T${cleanTime}:00+05:30`;
+      payload.googleMeetLink = record.googleMeetLink || canonicalRoomUrl;
+    } else if (record.scheduledTime) {
+      payload.scheduledTime = record.scheduledTime;
+      payload.googleMeetLink = record.googleMeetLink || "";
     }
-    payload.scheduledTime = date ? date + ":00+05:30" : null;
-    payload.googleMeetLink = date
-      ? record.googleMeetLink || canonicalRoomUrl
-      : record.googleMeetLink || "";
 
     if (await send("/session/" + record.id, "PUT", payload)) {
       setDirty(false);
@@ -1070,10 +1137,7 @@ function SessionEditor({
       setEditorFeedback({
         section: targetSection,
         type: "success",
-        text:
-          targetSection === "minutes"
-            ? `✓ Saved Confirmation: Your (${isMentor ? "Mentor" : "Mentee"}) speech transcription & meeting minutes are saved and now visible to both Mentor and Mentee below!`
-            : `✓ Saved Confirmation: Week ${record.weekNumber} Meeting Date & Time scheduled! Status is now SCHEDULED.`,
+        text: `✓ Saved Confirmation: Your (${isMentor ? "Mentor" : "Mentee"}) speech transcription & meeting minutes are saved and now visible to both Mentor and Mentee below!`,
       });
     } else {
       setEditorFeedback({
@@ -1120,13 +1184,13 @@ function SessionEditor({
 
       {isFutureLockedWeek && (
         <div
-          role="alert"
+          role="status"
           style={{
             padding: "12px 16px",
             borderRadius: 10,
-            backgroundColor: "#fffbeb",
-            border: "2px solid #f59e0b",
-            color: "#92400e",
+            backgroundColor: "#eef2ff",
+            border: "2px solid #818cf8",
+            color: "#312e81",
             fontSize: 13,
             fontWeight: 600,
             display: "flex",
@@ -1137,17 +1201,18 @@ function SessionEditor({
           }}
         >
           <div>
-            🔒 <strong>Sequential Week Progression:</strong> Week{" "}
-            {firstPendingWeek} is currently running/pending. Jumping ahead to
-            schedule or complete Week {record.weekNumber} is restricted until
-            Week {firstPendingWeek} is marked as <strong>Completed</strong> (or{" "}
-            <strong>Missed</strong> for a genuine reason).
+            📅 <strong>Advance Scheduling Available:</strong> You can schedule
+            the Meeting Date &amp; Time for Week {record.weekNumber} below right
+            now. Submitting Q&amp;A and marking Week {record.weekNumber} as{" "}
+            <strong>Completed</strong> will unlock once Week {firstPendingWeek}{" "}
+            is marked as <strong>Completed</strong> (or <strong>Missed</strong>{" "}
+            for a genuine reason).
           </div>
           <button
             type="button"
             onClick={() => onAdvanceWeek(firstPendingWeek)}
             style={{
-              backgroundColor: "#d97706",
+              backgroundColor: "#4f46e5",
               color: "#ffffff",
               fontWeight: 700,
               fontSize: 12,
@@ -1296,7 +1361,7 @@ function SessionEditor({
                   border: "none",
                 }}
               >
-                🔄 Re-open Week for Rework / पुनः खोलें
+                🔄 Re-open Week for Rework
               </button>
             ) : (
               <span
@@ -1328,7 +1393,7 @@ function SessionEditor({
                 border: "none",
               }}
             >
-              ✓ Mark Week as Completed / सत्र पूर्ण हुआ
+              ✓ Mark Week as Completed
             </button>
           )}
         </div>
@@ -1408,13 +1473,16 @@ function SessionEditor({
         )}
       </div>
 
-      <fieldset disabled={effectiveBlocked} className="space-y-6">
-        {/* ========================================================================= */}
-        {/* MEETING LOGISTICS & VIDEO CALL (SINGLE UNIFIED MEETING OPTION)            */}
-        {/* ========================================================================= */}
+      {/* ========================================================================= */}
+      {/* MEETING LOGISTICS & VIDEO CALL — UNLOCKED FOR ACTIVE & UPCOMING WEEKS     */}
+      {/* ========================================================================= */}
+      <fieldset
+        disabled={scheduleBlocked}
+        style={{ border: 0, padding: 0, margin: 0 }}
+      >
         <section className="record" style={{ backgroundColor: "#f8fafc" }}>
           <h3 style={{ marginTop: 0 }}>
-            Meeting Logistics & Video Call / बैठक और वीडियो कॉल
+            Meeting Logistics &amp; Video Call
           </h3>
 
           <div
@@ -1425,24 +1493,57 @@ function SessionEditor({
               gap: 12,
             }}
           >
-            <label style={{ flex: "1 1 260px", marginBottom: 0 }}>
-              Meeting Date &amp; Time (IST) / बैठक का दिनांक और समय
+            <label style={{ flex: "1 1 180px", marginBottom: 0 }}>
+              📅 Meeting Date (IST)
               <input
-                type="datetime-local"
-                name="scheduledTime"
-                defaultValue={istInput(base.scheduledTime)}
+                type="date"
+                name="scheduledDate"
+                value={scheduleDate}
+                disabled={scheduleBlocked}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                onChange={(e) => {
+                  const nextDate = e.target.value;
+                  setScheduleDate(nextDate);
+                  if (nextDate && !scheduleTime) {
+                    setScheduleTime("15:00");
+                  }
+                  setScheduleTouched(true);
+                  setDirty(true);
+                  dirtyChanged(record.id, true);
+                }}
+              />
+            </label>
+
+            <label style={{ flex: "1 1 150px", marginBottom: 0 }}>
+              🕒 Meeting Time (IST)
+              <input
+                type="time"
+                name="scheduledTimeOfDay"
+                value={scheduleTime}
+                disabled={scheduleBlocked}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                onChange={(e) => {
+                  setScheduleTime(e.target.value);
+                  setScheduleTouched(true);
+                  setDirty(true);
+                  dirtyChanged(record.id, true);
+                }}
               />
             </label>
 
             <button
               type="button"
-              onClick={() => void saveLogisticsAndMinutes(undefined, "logistics")}
-              className="secondary"
+              disabled={scheduleBlocked}
+              onClick={() => void saveMeetingSchedule()}
               style={{
                 fontSize: 13,
                 fontWeight: 700,
-                padding: "9px 16px",
+                padding: "9px 18px",
                 borderRadius: 8,
+                backgroundColor: "#2563eb",
+                color: "#ffffff",
+                border: "none",
+                cursor: scheduleBlocked ? "not-allowed" : "pointer",
               }}
             >
               💾 Save Meeting Schedule
@@ -1471,7 +1572,7 @@ function SessionEditor({
           </div>
 
           <p className="muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
-            Step 1: Select &amp; save your Meeting Date &amp; Time above (changes status from <em>Not Scheduled</em> to <em>Scheduled</em>). Step 2: Click <strong>📹 Join / Launch Video Meeting</strong> to open your pair&apos;s video room.
+            Step 1: Click <strong>Meeting Date</strong> &amp; <strong>Meeting Time</strong> above and click <strong>Save Meeting Schedule</strong> (changes status from <em>Not Scheduled</em> to <em>Scheduled</em>). Step 2: Click <strong>📹 Join / Launch Video Meeting</strong> to open your pair&apos;s video room.
           </p>
 
           {editorFeedback?.section === "logistics" && (
@@ -1496,6 +1597,9 @@ function SessionEditor({
             </div>
           )}
         </section>
+      </fieldset>
+
+      <fieldset disabled={effectiveBlocked} className="space-y-6">
 
         {/* ========================================================================= */}
         {/* MENTEE PREPARATION & WEEKLY Q&A RESPONSES                                 */}
@@ -1513,7 +1617,7 @@ function SessionEditor({
           >
             <div>
               <h3 style={{ margin: 0, color: "#1e293b" }}>
-                Mentee Q&A Preparation & Learning / मेंटी के उत्तर
+                Mentee Q&amp;A Preparation &amp; Learning
               </h3>
               <p className="muted" style={{ fontSize: 12, margin: "2px 0 0 0" }}>
                 Mentee: <strong>{pair.mentee.name}</strong> ({pair.mentee.designation})
@@ -1579,7 +1683,7 @@ function SessionEditor({
           <div className="space-y-4">
             <label>
               <span>
-                1. Agenda / चर्चा की योजना <span style={{ color: "#dc2626" }}>*</span>
+                1. Agenda <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="agenda"
@@ -1598,7 +1702,7 @@ function SessionEditor({
 
             <label>
               <span>
-                2. Preparation / तैयारी <span style={{ color: "#dc2626" }}>*</span>
+                2. Preparation <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="preSessionNotes"
@@ -1617,7 +1721,7 @@ function SessionEditor({
 
             <label>
               <span>
-                3. What we discussed / चर्चा के मुख्य बिंदु <span style={{ color: "#dc2626" }}>*</span>
+                3. What we discussed <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="discussionPoints"
@@ -1636,7 +1740,7 @@ function SessionEditor({
 
             <label>
               <span>
-                4. Learning & insights / सीख <span style={{ color: "#dc2626" }}>*</span>
+                4. Learning &amp; insights <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="insights"
@@ -1655,7 +1759,7 @@ function SessionEditor({
 
             <label>
               <span>
-                5. Commitments & Experiments / संकल्प <span style={{ color: "#dc2626" }}>*</span>
+                5. Commitments &amp; Experiments <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="commitments"
@@ -1674,7 +1778,7 @@ function SessionEditor({
 
             <label>
               <span>
-                6. Support needed / सहयोग <span style={{ color: "#dc2626" }}>*</span>
+                6. Support needed <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="supportNeeded"
@@ -1693,7 +1797,7 @@ function SessionEditor({
 
             <label>
               <span>
-                7. Mentee Reflection / मेंटी का आत्मचिंतन <span style={{ color: "#dc2626" }}>*</span>
+                7. Mentee Reflection <span style={{ color: "#dc2626" }}>*</span>
               </span>
               <textarea
                 name="postSessionReflectionMentee"
@@ -1827,7 +1931,7 @@ function SessionEditor({
                   cursor: "pointer",
                 }}
               >
-                💾 Save Preparation & Answers / उत्तर सहेजें
+                💾 Save Preparation &amp; Answers
               </button>
             )}
 
@@ -1876,7 +1980,7 @@ function SessionEditor({
           >
             <div>
               <h3 style={{ margin: 0, color: "#166534" }}>
-                Mentor Guidance, Feedback & Comments / मेंटर की टिप्पणियां और मार्गदर्शन
+                Mentor Guidance, Feedback &amp; Comments
               </h3>
               <p style={{ fontSize: 12, color: "#15803d", margin: "2px 0 0 0" }}>
                 Mentor: <strong>{pair.mentor.name}</strong> ({pair.mentor.designation})
@@ -1963,7 +2067,7 @@ function SessionEditor({
 
               <label>
                 <span>
-                  2. My Reflection (Mentor) / मेरा आत्मचिंतन (मेंटर){" "}
+                  2. My Reflection (Mentor){" "}
                   <span style={{ color: "#dc2626" }}>*</span>
                 </span>
                 <textarea
@@ -2107,7 +2211,7 @@ function SessionEditor({
                     cursor: "pointer",
                   }}
                 >
-                  💾 Save Mentor Feedback & Comments / मार्गदर्शन सहेजें
+                  💾 Save Mentor Feedback &amp; Comments
                 </button>
               )}
 
@@ -2217,7 +2321,7 @@ function SessionEditor({
                 value={speechLang}
                 disabled={isTranscribing || effectiveBlocked}
                 onChange={(e) =>
-                  setSpeechLang(e.target.value as "en-IN" | "hi-IN" | "en-US")
+                  setSpeechLang(e.target.value as "en-IN" | "en-US")
                 }
                 style={{
                   fontSize: 12,
@@ -2228,7 +2332,6 @@ function SessionEditor({
                 }}
               >
                 <option value="en-IN">🌐 English (India)</option>
-                <option value="hi-IN">🌐 हिन्दी (Hindi)</option>
                 <option value="en-US">🌐 English (US)</option>
               </select>
               <button
@@ -2299,7 +2402,7 @@ function SessionEditor({
 
           <div className="grid">
             <label>
-              Live Meeting Minutes &amp; Decisions / बैठक के मुख्य बिंदु
+              Live Meeting Minutes &amp; Decisions
               <textarea
                 name="meetingNotes"
                 value={meetingNotesDraft}
@@ -2315,7 +2418,7 @@ function SessionEditor({
             </label>
 
             <label>
-              🎙️ Your Speech Transcription ({isMentor ? `Mentor: ${pair.mentor.name}` : `Mentee: ${pair.mentee.name}`}) / आपका ट्रांसक्रिप्शन
+              🎙️ Your Speech Transcription ({isMentor ? `Mentor: ${pair.mentor.name}` : `Mentee: ${pair.mentee.name}`})
               <textarea
                 value={displayedTranscript}
                 onChange={(e) => {
@@ -2576,8 +2679,12 @@ function SessionEditor({
                 )
               ) {
                 setDirty(false);
+                setScheduleTouched(false);
                 dirtyChanged(record.id, false);
                 setBase(record);
+                const savedSched = parseIstParts(record.scheduledTime);
+                setScheduleDate(savedSched.date);
+                setScheduleTime(savedSched.time);
                 const savedTranscript = mySavedTranscript || "";
                 transcriptionRef.current = savedTranscript;
                 interimRef.current = "";
@@ -2780,7 +2887,7 @@ export default function MentoringSpace() {
           ? result.status === "ACTIVE"
             ? "✓ Saved Confirmation: Pairing invitation accepted! All 12 weekly sessions are now unlocked."
             : "✓ Saved Confirmation: Your pairing acceptance has been recorded! Waiting for your counterpart to accept."
-          : "✓ Saved Confirmation: Your input has been saved successfully! / सहेजा गया",
+          : "✓ Saved Confirmation: Your input has been saved successfully!",
       );
       if (path === "/respond" && (body as { action?: string })?.action === "ACCEPT") {
         const isActive = result.status === "ACTIVE";
@@ -3015,7 +3122,7 @@ export default function MentoringSpace() {
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Accept Pairing Invitation / आमंत्रण स्वीकार करें
+                  ✓ Accept Pairing Invitation
                 </button>
                 <button
                   type="button"
@@ -3103,8 +3210,8 @@ export default function MentoringSpace() {
               {isCurrentWeekCompleted
                 ? `🔒 Off-Record Locked (Week ${week} Completed)`
                 : pair.isOffRecord
-                  ? "Resume recording / सहमति दें"
-                  : "Go off record / रिकॉर्ड रोकें"}
+                  ? "Resume recording"
+                  : "Go off record"}
             </button>
           );
         })()}
@@ -3114,7 +3221,7 @@ export default function MentoringSpace() {
 
       {pair.isOffRecord && (
         <div className="notice warning">
-          <strong>Off record / ऑफ द रिकॉर्ड</strong>
+          <strong>Off record</strong>
           <p>
             Saving and new AI requests are paused. Continue your conversation
             outside the app. Both participants must agree to resume.
@@ -3139,7 +3246,7 @@ export default function MentoringSpace() {
 
       {/* Shared Goals Section */}
       <CollapsibleCard
-        title="Shared growth goals / साझा विकास लक्ष्य"
+        title="Shared growth goals"
         summary={pair.sharedGoals ? "Goals recorded" : "Add outcomes & review date"}
         defaultOpen={!pair.sharedGoals}
       >
@@ -3206,8 +3313,7 @@ export default function MentoringSpace() {
           const s = pair.sessions.find((sess) => sess.weekNumber === w);
           const isDone = s?.status === "COMPLETED";
           const isMissed = s?.status === "MISSED";
-          const isLocked =
-            w > firstPendingWeek && !isDone && !isMissed;
+          const isScheduled = Boolean(s?.scheduledTime) && !isDone && !isMissed;
           return (
             <button
               key={w}
@@ -3219,13 +3325,15 @@ export default function MentoringSpace() {
               }`}
               onClick={() => setWeek(w)}
               title={
-                isLocked
-                  ? `Week ${w} is locked until Week ${firstPendingWeek} is Completed or Missed`
-                  : isMissed
-                    ? `Week ${w} was marked as Missed`
-                    : isDone
-                      ? `Week ${w} Completed`
-                      : `Active Week ${w}`
+                isMissed
+                  ? `Week ${w} was marked as Missed`
+                  : isDone
+                    ? `Week ${w} Completed`
+                    : isScheduled
+                      ? `Week ${w} Scheduled`
+                      : w > firstPendingWeek
+                        ? `Week ${w} — Click to schedule meeting date & time in advance`
+                        : `Active Week ${w}`
               }
             >
               Week {w}
@@ -3241,10 +3349,10 @@ export default function MentoringSpace() {
                   ⚠️
                 </span>
               )}
-              {isLocked && (
-                <span className="module-tab-status" aria-label="locked">
+              {isScheduled && (
+                <span className="module-tab-status" aria-label="scheduled">
                   {" "}
-                  🔒
+                  📅
                 </span>
               )}
             </button>
@@ -3261,7 +3369,7 @@ export default function MentoringSpace() {
       {/* SESSION TAB                                                               */}
       {/* ========================================================================= */}
       <section className="card" hidden={tab !== "Session"}>
-        <h2>Session record / बैठक का रिकॉर्ड</h2>
+        <h2>Session record</h2>
         <div
           className="record"
           style={{ backgroundColor: "#eef2ff", borderColor: "#c7d2fe" }}
@@ -3316,7 +3424,7 @@ export default function MentoringSpace() {
       {/* ========================================================================= */}
       {isMentor && (
         <section className="card" hidden={tab !== "Session"}>
-          <h2>Session coach / बातचीत सहायक (Mentors Only)</h2>
+          <h2>Session coach (Mentors Only)</h2>
           <p className="muted">
             Ask practical questions regarding RDC Concrete plant operations, mentoring GETs, or GROW conversation approaches. Questions and answers are visible to administrators and mentors.
           </p>
@@ -3346,7 +3454,7 @@ export default function MentoringSpace() {
           >
             <fieldset disabled={blocked}>
               <label>
-                Ask coach in English (or Hindi)
+                Ask coach
                 <textarea
                   name="message"
                   maxLength={8000}
@@ -3365,7 +3473,7 @@ export default function MentoringSpace() {
       {/* ACTIONS TAB                                                               */}
       {/* ========================================================================= */}
       <section className="card" hidden={tab !== "Actions"}>
-        <h2>Actions & evidence / कार्य और प्रमाण</h2>
+        <h2>Actions &amp; evidence</h2>
         {data.actionItems
           .filter((a) => a.sessionId === session?.id)
           .map((a) => (
@@ -3452,7 +3560,7 @@ export default function MentoringSpace() {
       {/* JOURNEY TAB                                                               */}
       {/* ========================================================================= */}
       <section className="card" hidden={tab !== "Journey"}>
-        <h2>Communication styles / संवाद शैली</h2>
+        <h2>Communication styles</h2>
         <p className="muted">
           DISC is a conversation starter for adapting communication. It is not a diagnosis or performance assessment.
         </p>
@@ -3495,7 +3603,7 @@ export default function MentoringSpace() {
                   </div>
                   <h3 style={{ margin: "8px 0 2px 0" }}>{pair.mentor.name}</h3>
                   <p className="muted" style={{ fontSize: 12, margin: "0 0 8px 0" }}>
-                    {mentorDisc.name} · <span lang="hi">{mentorDisc.hindiName}</span>
+                    {mentorDisc.name}
                   </p>
                   <p style={{ fontSize: 13, margin: "0 0 8px 0" }}>{mentorDisc.overview}</p>
                   <div style={{ fontSize: 12, marginTop: 8 }}>
@@ -3518,7 +3626,7 @@ export default function MentoringSpace() {
                   </div>
                   <h3 style={{ margin: "8px 0 2px 0" }}>{pair.mentee.name}</h3>
                   <p className="muted" style={{ fontSize: 12, margin: "0 0 8px 0" }}>
-                    {menteeDisc.name} · <span lang="hi">{menteeDisc.hindiName}</span>
+                    {menteeDisc.name}
                   </p>
                   <p style={{ fontSize: 13, margin: "0 0 8px 0" }}>{menteeDisc.overview}</p>
                   <div style={{ fontSize: 12, marginTop: 8 }}>
@@ -3555,7 +3663,7 @@ export default function MentoringSpace() {
             >
               <fieldset disabled={blocked}>
                 <label>
-                  New entry / नई प्रविष्टि
+                  New entry
                   <textarea name="content" required maxLength={20000} />
                 </label>
                 <button>Save entry</button>

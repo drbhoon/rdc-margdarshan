@@ -119,7 +119,7 @@ export default function Resources() {
               </label>
             </div>
             <label>
-              Learning content / सीख
+              Learning content
               <textarea name="content" maxLength={20000} />
             </label>
             <label>

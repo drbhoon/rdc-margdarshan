@@ -97,27 +97,16 @@ export const POST = protectedRoute(
     });
 
     const themeName = weekThemes[weekNumber] || `Week ${weekNumber}`;
-    const isHindiRequested =
-      /[\u0900-\u097f]/.test(question) ||
-      /\b(hindi|in hindi|हिंदी)\b/i.test(question);
 
-    let reply = isHindiRequested
-      ? `### मेंटरिंग मार्गदर्शन (सप्ताह ${weekNumber}: ${themeName})\n\n` +
-        `**मुख्य उद्देश्य:** ${reservation.menteeName} को ${themeName} पर गहराई से सोचने और व्यावहारिक ऑन-साइट समझ विकसित करने में मदद करें।\n\n` +
-        `**GROW कोचिंग प्रश्न (मेंटी से पूछने के लिए):**\n` +
-        `1. **लक्ष्य (Goal):** ${reservation.menteeDepartment} प्लांट के दैनिक कार्यों में, आप इस विषय में क्या ठोस परिणाम प्राप्त करना चाहते हैं?\n` +
-        `2. **वास्तविकता (Reality):** साइट या बैचिंग प्लांट पर वर्तमान में क्या चुनौतियां या अंतर देखने को मिल रहे हैं?\n` +
-        `3. **विकल्प (Options):** यदि आपको इस स्थिति को संभालना हो, तो आप कौन से 2 व्यावहारिक समाधान लागू कर सकते हैं?\n` +
-        `4. **संकल्प (Will):** अगली बैठक से पहले आप कौन सा ठोस प्रयोग या कदम उठाएंगे?\n\n` +
-        `**मेंटर सलाह:** मेंटी को खुद विचार रखने का अवसर दें और व्यावहारिक सुरक्षित कार्य संस्कृति को बढ़ावा दें।`
-      : `### Executive Coaching Guidance (Week ${weekNumber}: ${themeName})\n\n` +
-        `**Key Developmental Focus:** Guide ${reservation.menteeName} (${reservation.menteeDesignation}, DISC: ${reservation.menteeDisc}) to build ownership around "${themeName}" in daily RDC Concrete operations.\n\n` +
-        `**Targeted GROW Coaching Questions for ${reservation.menteeName}:**\n` +
-        `1. **Goal:** In your daily work at the ${reservation.menteeDepartment} plant, what specific standard or outcome do you want to achieve regarding "${question}"?\n` +
-        `2. **Reality:** What have you observed on site during recent pours or transit mixer dispatch? Where do bottlenecks or communication friction occur?\n` +
-        `3. **Options:** If you take full ownership of this situation, what are two proactive approaches you could test on site?\n` +
-        `4. **Will / Commitment:** What is one verifiable action you will complete before our next mentoring check-in? How can I support you?\n\n` +
-        `**RDC Operational Mentor Tip:** Encourage ${reservation.menteeName} to propose their own solutions before giving instructions. Reinforce SARTAJ safety discipline and quality standards (slump test, cube casting, dispatch coordination).`;
+    let reply =
+      `### Executive Coaching Guidance (Week ${weekNumber}: ${themeName})\n\n` +
+      `**Key Developmental Focus:** Guide ${reservation.menteeName} (${reservation.menteeDesignation}, DISC: ${reservation.menteeDisc}) to build ownership around "${themeName}" in daily RDC Concrete operations.\n\n` +
+      `**Targeted GROW Coaching Questions for ${reservation.menteeName}:**\n` +
+      `1. **Goal:** In your daily work at the ${reservation.menteeDepartment} plant, what specific standard or outcome do you want to achieve regarding "${question}"?\n` +
+      `2. **Reality:** What have you observed on site during recent pours or transit mixer dispatch? Where do bottlenecks or communication friction occur?\n` +
+      `3. **Options:** If you take full ownership of this situation, what are two proactive approaches you could test on site?\n` +
+      `4. **Will / Commitment:** What is one verifiable action you will complete before our next mentoring check-in? How can I support you?\n\n` +
+      `**RDC Operational Mentor Tip:** Encourage ${reservation.menteeName} to propose their own solutions before giving instructions. Reinforce SARTAJ safety discipline and quality standards (slump test, cube casting, dispatch coordination).`;
 
     let mode = "GUIDED_PROMPT";
     const key = process.env.GEMINI_API_KEY;
@@ -129,7 +118,7 @@ export const POST = protectedRoute(
           "You provide high-level, practical mentoring advice to experienced RDC Mentors on how to coach and develop their mentees (young site engineers, GETs, quality leads, plant heads). " +
           "RDC Concrete Context: 100+ batching plants across India, transit mixer (TM) turnaround logistics, concrete quality control (slump tests, cube compressive strength tests, IS 456 & IS 1199 compliance), plant maintenance, customer site coordination, and the SARTAJ safety ownership culture. " +
           "GROW Coaching Model: Goal, Reality, Options, Will. " +
-          "CRITICAL LANGUAGE RULE: Respond in clear, professional English by default. ONLY respond in Hindi if the mentor writes in Hindi (Devanagari script) or explicitly requests Hindi. " +
+          "CRITICAL LANGUAGE RULE: Always respond in clear, professional English. " +
           "Structure your response with: " +
           "1) Key Developmental Objective for this Week & Topic; " +
           "2) 3-4 Powerful Probing GROW Questions for the Mentor to ask the Mentee during their 1-on-1 session; " +

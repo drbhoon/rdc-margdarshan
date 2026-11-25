@@ -1,7 +1,6 @@
 export interface DiscDetail {
   code: string;
   name: string;
-  hindiName: string;
   tagline: string;
   overview: string;
   strengths: string[];
@@ -22,7 +21,6 @@ export const DISC_STYLES: Record<string, DiscDetail> = {
   D: {
     code: "D",
     name: "Dominance (Driver / Results-Oriented)",
-    hindiName: "परिणाम-उन्मुख एवं त्वरित निर्णयकर्ता",
     tagline: "Direct, decisive, results-driven, and embraces challenges.",
     overview:
       "High 'D' individuals are motivated by overcoming obstacles and achieving fast, concrete results. They prefer directness, thrive in fast-paced operational environments, and take immediate initiative when challenges arise on site or in plant operations.",
@@ -56,7 +54,6 @@ export const DISC_STYLES: Record<string, DiscDetail> = {
   I: {
     code: "I",
     name: "Influence (Inspirer / People-Oriented)",
-    hindiName: "प्रेरणादायक एवं सहयोगी संवादी",
     tagline: "Enthusiastic, optimistic, collaborative, and persuasive.",
     overview:
       "High 'I' individuals are energized by people, teamwork, and building relationships. They bring high morale, creativity, and enthusiasm to plant teams, cross-functional projects, and client interactions.",
@@ -90,7 +87,6 @@ export const DISC_STYLES: Record<string, DiscDetail> = {
   S: {
     code: "S",
     name: "Steadiness (Supporter / Methodical & Reliable)",
-    hindiName: "स्थिर, धैर्यवान एवं विश्वसनीय सहयोगी",
     tagline: "Patient, reliable, cooperative, and a loyal team pillar.",
     overview:
       "High 'S' individuals value consistency, harmony, and thorough teamwork. They are dependable pillars who ensure smooth everyday operations, follow processes faithfully, and create psychological safety for colleagues.",
@@ -124,7 +120,6 @@ export const DISC_STYLES: Record<string, DiscDetail> = {
   C: {
     code: "C",
     name: "Conscientiousness (Analyst / Quality & Precision-Oriented)",
-    hindiName: "विश्लेषणात्मक एवं गुणवत्ता-केंद्रित विशेषज्ञ",
     tagline: "Analytical, systematic, quality-focused, and standard-driven.",
     overview:
       "High 'C' individuals are driven by precision, technical accuracy, and adherence to high quality standards. They investigate root causes, rely on factual data, and ensure engineering compliance.",
@@ -169,7 +164,6 @@ export function getDiscDetails(styleCode?: string | null): DiscDetail {
       return {
         ...base,
         name: `${base.name.split(" ")[0]} / ${secDetail.name.split(" ")[0]} (Blended Profile)`,
-        hindiName: `${base.hindiName} / ${secDetail.hindiName}`,
         tagline: `${base.tagline} Balanced with ${secDetail.tagline.toLowerCase()}`,
       };
     }

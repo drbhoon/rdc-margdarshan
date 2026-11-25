@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -260,10 +260,10 @@ export default function Dashboard() {
       setMessage(
         json.message ||
           (json.status === "ACTIVE"
-            ? "âœ“ Saved Confirmation: Pairing accepted and activated! All 12 weekly sessions are now unlocked."
+            ? "✓ Saved Confirmation: Pairing accepted and activated! All 12 weekly sessions are now unlocked."
             : json.status === "PENDING_ACCEPTANCE"
-              ? "âœ“ Saved Confirmation: Your pairing acceptance has been recorded! Waiting for your counterpart to accept."
-              : "âœ“ Saved Confirmation: Changes saved successfully."),
+              ? "✓ Saved Confirmation: Your pairing acceptance has been recorded! Waiting for your counterpart to accept."
+              : "✓ Saved Confirmation: Changes saved successfully."),
       );
       if (
         path.endsWith("/respond") &&
@@ -273,8 +273,8 @@ export default function Dashboard() {
         const isActive = json.status === "ACTIVE";
         setDashboardNextStepPrompt({
           title: isActive
-            ? "ðŸŽ‰ Pairing Active â€” 12-Week Sessions Unlocked!"
-            : "âœ… Pairing Invitation Accepted!",
+            ? "🎉 Pairing Active — 12-Week Sessions Unlocked!"
+            : "✅ Pairing Invitation Accepted!",
           subtitle: "Here is what you need to do next:",
           steps: isActive
             ? [
@@ -392,7 +392,7 @@ export default function Dashboard() {
           : "Young Engineer (Mentee)";
       const onboardingUrl = `${origin}/onboarding?emp=${encodeURIComponent(rec.employeeCode)}`;
       const loginUrl = `${origin}/login?emp=${encodeURIComponent(rec.employeeCode)}`;
-      const subject = `[Margdarshan] You Have Been Added as ${rec.role === "MENTOR" ? "a Mentor" : "a Mentee"} â€” Login & Complete Your Profile`;
+      const subject = `[Margdarshan] You Have Been Added as ${rec.role === "MENTOR" ? "a Mentor" : "a Mentee"} — Login & Complete Your Profile`;
       const body = [
         `Dear ${rec.name},`,
         "",
@@ -416,7 +416,7 @@ export default function Dashboard() {
     const bccList = recipients.map((r) => r.email).join(",");
     const loginUrl = `${origin}/login`;
     const subject =
-      "[Margdarshan] You Have Been Added as a Mentor / Mentee â€” Login & Complete Your Profile";
+      "[Margdarshan] You Have Been Added as a Mentor / Mentee — Login & Complete Your Profile";
     const body = [
       "Dear Colleague,",
       "",
@@ -484,7 +484,7 @@ export default function Dashboard() {
   }
 
   if (loading || !user) {
-    return <main className="container">Checking sign-inâ€¦</main>;
+    return <main className="container">Checking sign-in…</main>;
   }
 
   const admin = user.role === "ADMIN";
@@ -530,7 +530,7 @@ export default function Dashboard() {
     ? (
         surveys.reduce((sum, s) => sum + s.growthRating, 0) / surveys.length
       ).toFixed(1)
-    : "â€”";
+    : "—";
 
   const activePairsCount = pairs.filter((p) => p.status === "ACTIVE").length;
   const proposedPairsCount = pairs.filter((p) =>
@@ -667,7 +667,7 @@ export default function Dashboard() {
         <StatTile
           icon={Users}
           value={activePairsCount}
-          label={admin ? "Active coaching pairs Â· View" : "Active coaching pairs"}
+          label={admin ? "Active coaching pairs · View" : "Active coaching pairs"}
           tone={toneAt(0)}
           onClick={
             admin
@@ -682,7 +682,7 @@ export default function Dashboard() {
         <StatTile
           icon={CheckCircle2}
           value={completedSessionsCount}
-          label={admin ? "Completed sessions Â· View" : "Completed sessions"}
+          label={admin ? "Completed sessions · View" : "Completed sessions"}
           tone={toneAt(1)}
           onClick={
             admin
@@ -765,7 +765,7 @@ export default function Dashboard() {
                 }`}
               >
                 <strong>{item.value}</strong>
-                <span>{item.label} â†’</span>
+                <span>{item.label} →</span>
               </button>
             ))}
           </div>
@@ -781,7 +781,7 @@ export default function Dashboard() {
               }
             >
               {reviewsOutstanding.length} active relationship(s) have no saved
-              review yet â†’
+              review yet →
             </button>
           )}
         </section>
@@ -820,7 +820,7 @@ export default function Dashboard() {
                 ? "Share your career goals, availability, and DISC style so you can be matched."
                 : nextAction
                   ? `Next action due: ${nextAction.title}`
-                  : `${currentCompletedCount} of 12 weeks completed Â· ${
+                  : `${currentCompletedCount} of 12 weeks completed · ${
                       data?.actionItems?.length ?? 0
                     } open action(s)`}
             </span>
@@ -931,7 +931,7 @@ export default function Dashboard() {
                       <Mail size={16} />
                       <span>
                         {busy
-                          ? "Sending Emailsâ€¦"
+                          ? "Sending Emails…"
                           : "Broadcast All Invites via Email"}
                       </span>
                     </button>
@@ -965,7 +965,7 @@ export default function Dashboard() {
                     <Sparkles size={16} />
                     <span>
                       {loadingSuggestions
-                        ? "Comparing profilesâ€¦"
+                        ? "Comparing profiles…"
                         : "Preview recommendations"}
                     </span>
                   </button>
@@ -1009,8 +1009,8 @@ export default function Dashboard() {
                                   {(s.matchScore * 100).toFixed(0)}% Match
                                 </span>
                                 <span className="badge">
-                                  DISC: {s.mentor.discStyle || "â€”"} â†”{" "}
-                                  {s.mentee.discStyle || "â€”"}
+                                  DISC: {s.mentor.discStyle || "—"} ↔{" "}
+                                  {s.mentee.discStyle || "—"}
                                 </span>
                               </div>
                               <div className="form-row" style={{ margin: "0.6rem 0" }}>
@@ -1047,7 +1047,7 @@ export default function Dashboard() {
                                     ])
                                   }
                                 >
-                                  Create draft â†’
+                                  Create draft →
                                 </button>
                               </div>
                             </div>
@@ -1096,13 +1096,13 @@ export default function Dashboard() {
                         Mentor
                         <select name="mentorCode" required defaultValue="">
                           <option value="" disabled>
-                            Choose Mentorâ€¦
+                            Choose Mentor…
                           </option>
                           {roster
                             .filter((e) => e.role === "MENTOR")
                             .map((e) => (
                               <option key={e.employeeCode} value={e.employeeCode}>
-                                {e.name} (#{e.employeeCode}) Â· Capacity:{" "}
+                                {e.name} (#{e.employeeCode}) · Capacity:{" "}
                                 {e.mentorCapacity}
                               </option>
                             ))}
@@ -1112,13 +1112,13 @@ export default function Dashboard() {
                         Mentee
                         <select name="menteeCode" required defaultValue="">
                           <option value="" disabled>
-                            Choose Menteeâ€¦
+                            Choose Mentee…
                           </option>
                           {roster
                             .filter((e) => e.role === "MENTEE")
                             .map((e) => (
                               <option key={e.employeeCode} value={e.employeeCode}>
-                                {e.name} (#{e.employeeCode}) Â· {e.department}
+                                {e.name} (#{e.employeeCode}) · {e.department}
                               </option>
                             ))}
                         </select>
@@ -1211,10 +1211,10 @@ export default function Dashboard() {
                               {p.status}
                             </span>
                             <span className="badge">
-                              Mentor: {p.mentorAcceptedAt ? "âœ“ Accepted" : "â³ Pending"}
+                              Mentor: {p.mentorAcceptedAt ? "✓ Accepted" : "⏳ Pending"}
                             </span>
                             <span className="badge">
-                              Mentee: {p.menteeAcceptedAt ? "âœ“ Accepted" : "â³ Pending"}
+                              Mentee: {p.menteeAcceptedAt ? "✓ Accepted" : "⏳ Pending"}
                             </span>
                           </div>
                           <p style={{ margin: "0.4rem 0" }}>
@@ -1277,7 +1277,7 @@ export default function Dashboard() {
                                 fontSize: "0.8rem",
                               }}
                             >
-                              View Space â†’
+                              View Space →
                             </Link>
                           </div>
                           {actionSection === `pair-${p.id}` && message && (
@@ -1312,7 +1312,7 @@ export default function Dashboard() {
               <div className="employee-search">
                 <input
                   type="search"
-                  placeholder="Search mentor, mentee, or statusâ€¦"
+                  placeholder="Search mentor, mentee, or status…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -1371,7 +1371,7 @@ export default function Dashboard() {
                         >
                           <span className="tile-category">
                             {p.status}
-                            {p.isOffRecord ? " Â· OFF RECORD" : ""}
+                            {p.isOffRecord ? " · OFF RECORD" : ""}
                           </span>
                           <span className="tile-initial" aria-hidden="true">
                             {p.mentor.name.charAt(0).toUpperCase()}
@@ -1382,7 +1382,7 @@ export default function Dashboard() {
                             {p.mentor.name} (Mentor) &amp; {p.mentee.name} (Mentee)
                           </h3>
                           <p className="muted">
-                            Mentor: {p.mentor.department} Â· Mentee:{" "}
+                            Mentor: {p.mentor.department} · Mentee:{" "}
                             {p.mentee.department}
                           </p>
                           <p className="muted">
@@ -1475,7 +1475,7 @@ export default function Dashboard() {
                     >
                       <Copy size={16} />
                       <span>
-                        {copiedAll ? "âœ“ All Links Copied!" : "Copy All Links"}
+                        {copiedAll ? "✓ All Links Copied!" : "Copy All Links"}
                       </span>
                     </button>
                   </div>
@@ -1483,7 +1483,7 @@ export default function Dashboard() {
                 <div className="employee-search">
                   <input
                     type="search"
-                    placeholder="Search by name, employee code, e-mail, department or designationâ€¦"
+                    placeholder="Search by name, employee code, e-mail, department or designation…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
@@ -1549,7 +1549,7 @@ export default function Dashboard() {
                                   <strong>{e.name}</strong>
                                   <br />
                                   <span className="muted">
-                                    {e.employeeCode} Â· {e.email}
+                                    {e.employeeCode} · {e.email}
                                   </span>
                                 </div>
                               </div>
@@ -1579,18 +1579,18 @@ export default function Dashboard() {
                               <span className="muted">{e.department}</span>
                             </td>
                             <td>
-                              {e.highestQualification || "â€”"}
+                              {e.highestQualification || "—"}
                               {e.location && (
                                 <>
                                   <br />
-                                  <span className="muted">ðŸ“ {e.location}</span>
+                                  <span className="muted">📍 {e.location}</span>
                                 </>
                               )}
                             </td>
                             <td>
                               {e.role === "MENTOR"
                                 ? `${e.mentorCapacity} mentees`
-                                : "â€”"}
+                                : "—"}
                             </td>
                             <td>
                               {e.role === "MENTOR" || e.role === "MENTEE" ? (
@@ -1639,7 +1639,7 @@ export default function Dashboard() {
                                   >
                                     <Mail size={13} />
                                     <span>
-                                      {isSending ? "Sendingâ€¦" : "Send Invite"}
+                                      {isSending ? "Sending…" : "Send Invite"}
                                     </span>
                                   </button>
                                 </div>
@@ -2048,7 +2048,7 @@ export default function Dashboard() {
                 >
                   <div>
                     <h2 style={{ margin: 0 }}>
-                      ðŸ“Š 12-Week Programme Tracker, Report &amp; Email Reminders
+                      📊 12-Week Programme Tracker, Report &amp; Email Reminders
                     </h2>
                     <p className="muted" style={{ margin: "4px 0 0 0" }}>
                       Monitor week-by-week progress across all active mentoring pairs, export spreadsheet reports, and send weekly reminder emails to incomplete pairs.
@@ -2060,7 +2060,7 @@ export default function Dashboard() {
                       className="secondary"
                       onClick={exportWeeklyCsv}
                     >
-                      â¬‡ï¸ Export Weekly Report (.csv)
+                      ⬇️ Export Weekly Report (.csv)
                     </button>
                     <button
                       type="button"
@@ -2122,14 +2122,14 @@ export default function Dashboard() {
                     }}
                   >
                     <strong style={{ color: "#166534" }}>
-                      âœ“ Weekly Reminder Email Summary: {reminderReport.totalPendingPairs} incomplete pair(s) Â· {reminderReport.emailsSent} email(s) sent Â· {reminderReport.emailsSimulated} simulated Â· {reminderReport.emailsFailed} failed
+                      ✓ Weekly Reminder Email Summary: {reminderReport.totalPendingPairs} incomplete pair(s) · {reminderReport.emailsSent} email(s) sent · {reminderReport.emailsSimulated} simulated · {reminderReport.emailsFailed} failed
                     </strong>
                     {reminderReport.pendingPairs.length > 0 && (
                       <ul style={{ margin: "6px 0 0 0", paddingLeft: "1.2rem", fontSize: "0.85rem" }}>
                         {reminderReport.pendingPairs.map((item) => (
                           <li key={item.pairId}>
                             <strong>{item.mentorName}</strong> (Mentor: {item.mentorResult}) &amp;{" "}
-                            <strong>{item.menteeName}</strong> (Mentee: {item.menteeResult}) â€” Week {item.weekNumber} ({item.status})
+                            <strong>{item.menteeName}</strong> (Mentee: {item.menteeResult}) — Week {item.weekNumber} ({item.status})
                           </li>
                         ))}
                       </ul>
@@ -2192,7 +2192,7 @@ export default function Dashboard() {
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
                     <thead>
                       <tr style={{ backgroundColor: "#f8fafc", borderBottom: "2px solid #cbd5e1" }}>
-                        <th style={{ textAlign: "left", padding: "8px" }}>Mentor â†’ Mentee</th>
+                        <th style={{ textAlign: "left", padding: "8px" }}>Mentor → Mentee</th>
                         <th style={{ textAlign: "center", padding: "8px" }}>Active</th>
                         <th style={{ textAlign: "center", padding: "8px" }}>Progress</th>
                         {Array.from({ length: 12 }, (_, i) => i + 1).map((w) => (
@@ -2220,7 +2220,7 @@ export default function Dashboard() {
                               <strong>{r.pair.mentor.name}</strong> ({r.pair.mentor.department})
                               <br />
                               <span className="muted">
-                                â†’ {r.pair.mentee.name} ({r.pair.mentee.department})
+                                → {r.pair.mentee.name} ({r.pair.mentee.department})
                               </span>
                             </td>
                             <td style={{ textAlign: "center", padding: "8px", fontWeight: 700 }}>
@@ -2233,27 +2233,27 @@ export default function Dashboard() {
                               const s = r.sortedSessions.find(
                                 (sess) => sess.weekNumber === w,
                               );
-                              let symbol = "â€”";
+                              let symbol = "—";
                               let bg = "#f8fafc";
                               let color = "#94a3b8";
                               let title = `Week ${w}: Locked / Not started`;
                               if (s?.status === "COMPLETED") {
-                                symbol = "âœ“";
+                                symbol = "✓";
                                 bg = "#dcfce7";
                                 color = "#166534";
                                 title = `Week ${w}: Completed`;
                               } else if (s?.status === "MISSED") {
-                                symbol = "âš ï¸";
+                                symbol = "⚠️";
                                 bg = "#fef3c7";
                                 color = "#92400e";
                                 title = `Week ${w}: Missed`;
                               } else if (s?.scheduledTime) {
-                                symbol = "ðŸ“…";
+                                symbol = "📅";
                                 bg = "#dbeafe";
                                 color = "#1e40af";
                                 title = `Week ${w}: Scheduled for ${new Date(s.scheduledTime).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`;
                               } else if (w === r.activeWeekNumber) {
-                                symbol = "â³";
+                                symbol = "⏳";
                                 bg = "#fee2e2";
                                 color = "#b91c1c";
                                 title = `Week ${w}: Active & Not Scheduled (Pending)`;
@@ -2292,7 +2292,7 @@ export default function Dashboard() {
                 </div>
 
                 <p className="muted" style={{ fontSize: "0.78rem", marginTop: "0.75rem" }}>
-                  Legend: âœ“ Completed Â· ðŸ“… Scheduled (Pending Completion) Â· â³ Active &amp; Not Scheduled Â· âš ï¸ Missed Â· â€” Locked Future Week.
+                  Legend: ✓ Completed · 📅 Scheduled (Pending Completion) · ⏳ Active &amp; Not Scheduled · ⚠️ Missed · — Locked Future Week.
                   <br />
                   Automated Cron Endpoint: <code>GET /api/admin/weekly-reminders</code> with <code>CRON_SECRET</code> header/query for scheduled weekly email reminders.
                 </p>
@@ -2358,12 +2358,12 @@ export default function Dashboard() {
                           {p.mentor.name} (Mentor) &amp; {p.mentee.name} (Mentee)
                         </h3>
                         <p className="muted">
-                          Counterpart: <strong>{partner.name}</strong> Â·{" "}
-                          {partner.designation} Â· {partner.department}
+                          Counterpart: <strong>{partner.name}</strong> ·{" "}
+                          {partner.designation} · {partner.department}
                         </p>
                         <div className="badge-row" style={{ marginTop: "0.25rem" }}>
                           {partner.location && (
-                            <span className="badge">ðŸ“ {partner.location}</span>
+                            <span className="badge">📍 {partner.location}</span>
                           )}
                           {partner.discStyle && (
                             <span className="badge">
@@ -2382,7 +2382,7 @@ export default function Dashboard() {
                             }}
                           >
                             <strong style={{ color: "#92400e", fontSize: "0.85rem" }}>
-                              ðŸ”” Pairing Invitation â€” Action Required
+                              🔔 Pairing Invitation — Action Required
                             </strong>
                             <p
                               className="muted"
@@ -2390,11 +2390,11 @@ export default function Dashboard() {
                             >
                               Mentor ({p.mentor.name}):{" "}
                               <strong>
-                                {p.mentorAcceptedAt ? "âœ“ Accepted" : "â³ Pending"}
+                                {p.mentorAcceptedAt ? "✓ Accepted" : "⏳ Pending"}
                               </strong>{" "}
-                              Â· Mentee ({p.mentee.name}):{" "}
+                              · Mentee ({p.mentee.name}):{" "}
                               <strong>
-                                {p.menteeAcceptedAt ? "âœ“ Accepted" : "â³ Pending"}
+                                {p.menteeAcceptedAt ? "✓ Accepted" : "⏳ Pending"}
                               </strong>
                             </p>
                             {!hasUserAccepted ? (
@@ -2418,7 +2418,7 @@ export default function Dashboard() {
                                     fontSize: "0.82rem",
                                   }}
                                 >
-                                  âœ“ Accept Pairing Invitation / à¤¸à¥à¤µà¥€à¤•à¤¾à¤° à¤•à¤°à¥‡à¤‚
+                                  ✓ Accept Pairing Invitation
                                 </button>
                                 <button
                                   type="button"
@@ -2444,7 +2444,7 @@ export default function Dashboard() {
                                   fontSize: "0.8rem",
                                 }}
                               >
-                                âœ“ You have accepted this invitation. Waiting for
+                                ✓ You have accepted this invitation. Waiting for
                                 your counterpart to accept.
                               </p>
                             )}
@@ -2475,12 +2475,12 @@ export default function Dashboard() {
                               className="button"
                               style={{ padding: "0.45rem 0.85rem", fontSize: "0.82rem" }}
                             >
-                              Open Mentoring Space â†’
+                              Open Mentoring Space →
                             </Link>
                             <span
                               className={`status-pill status-${p.status.toLowerCase()}`}
                             >
-                              {p.status} Â· {completedCount}/12 weeks
+                              {p.status} · {completedCount}/12 weeks
                             </span>
                           </div>
                           <ProgressRing
@@ -2642,7 +2642,7 @@ export default function Dashboard() {
               >
                 <Copy size={15} />
                 <span>
-                  {copiedAll ? "âœ“ All Links Copied!" : "ðŸ“‹ Copy All Links"}
+                  {copiedAll ? "✓ All Links Copied!" : "📋 Copy All Links"}
                 </span>
               </button>
             </div>
@@ -2697,7 +2697,7 @@ export default function Dashboard() {
                           <span className="muted">#{emp.employeeCode}</span>
                         </div>
                         <div className="muted" style={{ fontSize: "0.8rem" }}>
-                          {emp.email} Â· {emp.designation}
+                          {emp.email} · {emp.designation}
                         </div>
                         <div
                           style={{
@@ -2744,7 +2744,7 @@ export default function Dashboard() {
                           }
                         >
                           <Mail size={14} />
-                          <span>{isSending ? "Sendingâ€¦" : "Send Email"}</span>
+                          <span>{isSending ? "Sending…" : "Send Email"}</span>
                         </button>
                         <a
                           href={candidateUrl}
@@ -2810,7 +2810,7 @@ export default function Dashboard() {
                   <Mail size={16} />
                   <span>
                     {busy
-                      ? "Sending Emailsâ€¦"
+                      ? "Sending Emails…"
                       : broadcastRoleFilter === "ALL"
                         ? "Send All Invites via noreply@rdc.in"
                         : `Send to All ${broadcastRoleFilter}S via noreply@rdc.in`}
@@ -2897,10 +2897,10 @@ export default function Dashboard() {
                           }}
                         >
                           <div>
-                            <strong>{emp.name}</strong> ({emp.employeeCode}) Â·{" "}
+                            <strong>{emp.name}</strong> ({emp.employeeCode}) ·{" "}
                             <span className="badge">{emp.role}</span>
                             <div className="muted">
-                              {emp.designation} Â· {emp.department}
+                              {emp.designation} · {emp.department}
                             </div>
                             <div className="badge-row" style={{ marginTop: "0.35rem" }}>
                               {missing.map((m) => (
@@ -2922,7 +2922,7 @@ export default function Dashboard() {
                               setDetailModal(null);
                             }}
                           >
-                            Inspect in Roster â†’
+                            Inspect in Roster →
                           </button>
                         </div>
                       </div>
@@ -2950,7 +2950,7 @@ export default function Dashboard() {
                         <div>
                           <strong>{mentee.name}</strong> ({mentee.employeeCode})
                           <div className="muted">
-                            {mentee.designation} Â· {mentee.department}
+                            {mentee.designation} · {mentee.department}
                           </div>
                         </div>
                         <button
@@ -2961,7 +2961,7 @@ export default function Dashboard() {
                             void fetchMatchSuggestions();
                           }}
                         >
-                          Find Mentor Match â†’
+                          Find Mentor Match →
                         </button>
                       </div>
                     </div>
@@ -2981,7 +2981,7 @@ export default function Dashboard() {
                     {proposedList.map((p) => (
                       <div key={p.id} className="record" style={{ margin: 0 }}>
                         <strong>{p.mentor.name}</strong> (Mentor) with{" "}
-                        <strong>{p.mentee.name}</strong> (Mentee) Â·{" "}
+                        <strong>{p.mentee.name}</strong> (Mentee) ·{" "}
                         <span className="status-pill status-proposed">
                           {p.status}
                         </span>
@@ -3018,7 +3018,7 @@ export default function Dashboard() {
                           </div>
                         </div>
                         <Link className="button" href={"/space/" + p.id}>
-                          Open Space â†’
+                          Open Space →
                         </Link>
                       </div>
                     </div>
@@ -3039,7 +3039,7 @@ export default function Dashboard() {
                       <div key={act.id} className="record" style={{ margin: 0 }}>
                         <strong>{act.title}</strong>
                         <div className="muted">
-                          Assigned to: {owner?.name || act.employeeCode} Â· Due:{" "}
+                          Assigned to: {owner?.name || act.employeeCode} · Due:{" "}
                           {new Date(act.dueDate).toLocaleDateString("en-IN", {
                             timeZone: "Asia/Kolkata",
                           })}
@@ -3082,7 +3082,7 @@ export default function Dashboard() {
                                 "Participant"}
                             </strong>
                             <span className="badge">
-                              â˜… {surveyItem.growthRating} / 5
+                              ★ {surveyItem.growthRating} / 5
                             </span>
                           </div>
                           {surveyItem.feedbackText && (
@@ -3126,7 +3126,7 @@ export default function Dashboard() {
                               </div>
                             </div>
                             <Link className="button" href={"/space/" + p.id}>
-                              Open Space â†’
+                              Open Space →
                             </Link>
                           </div>
                         </div>
@@ -3157,9 +3157,9 @@ export default function Dashboard() {
                           }}
                         >
                           <div>
-                            <strong>Week {s.weekNumber} Session</strong> Â·{" "}
+                            <strong>Week {s.weekNumber} Session</strong> ·{" "}
                             <span className="status-pill status-completed">
-                              âœ“ Completed
+                              ✓ Completed
                             </span>
                             <div className="muted">
                               {p.mentor.name} (Mentor) with {p.mentee.name} (Mentee)
@@ -3169,7 +3169,7 @@ export default function Dashboard() {
                             className="button secondary"
                             href={"/space/" + p.id}
                           >
-                            Inspect Record â†’
+                            Inspect Record →
                           </Link>
                         </div>
                       </div>
@@ -3255,7 +3255,7 @@ export default function Dashboard() {
                   cursor: "pointer",
                 }}
               >
-                âœ“ OK, Proceed
+                ✓ OK, Proceed
               </button>
             </div>
           </div>
@@ -3300,7 +3300,7 @@ export default function Dashboard() {
               setMessage("");
             }}
           >
-            âœ•
+            ✕
           </button>
         </div>
       )}

@@ -74,7 +74,7 @@ function buildDeterministicMinutes({
   const theme = weekThemes[weekNumber] || `Week ${weekNumber}`;
   const cleanSentences = (txt: string, maxItems = 4) =>
     txt
-      .split(/(?<=[.!?।])\s+|\n+/)
+      .split(/(?<=[.!?\u0964])\s+|\n+/)
       .map((s) => s.trim())
       .filter((s) => s.length > 8)
       .slice(0, maxItems);

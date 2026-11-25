@@ -104,6 +104,23 @@ textarea {
   color: var(--text);
 }
 
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  position: relative;
+  cursor: pointer;
+  color-scheme: light;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  display: inline-block;
+  cursor: pointer;
+  padding: 0.15rem;
+}
+
 textarea {
   min-height: 110px;
   resize: vertical;
