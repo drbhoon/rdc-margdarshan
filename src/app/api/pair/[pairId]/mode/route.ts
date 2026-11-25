@@ -17,42 +17,43 @@ export const PUT = protectedRoute(async function PUT(
     pairId,
     user,
     async (tx, pair) => {
-      if (![pair.mentorCode, pair.menteeCode].includes(user.employeeCode))
+      const isParticipant = [pair.mentorCode, pair.menteeCode].includes(
+        user.employeeCode,
+      );
+      if (!isParticipant && user.role !== "ADMIN")
         throw new AccessError(
           403,
-          "Only participants can change the recording mode.",
-        );
-      if (body.version !== pair.version)
-        throw new AccessError(
-          409,
-          "The workspace changed. Refresh before changing mode.",
+          "Only participants or administrators can change the recording mode.",
         );
 
-      const reqWeekNumber = Number(body.weekNumber);
-      if (Number.isInteger(reqWeekNumber) && reqWeekNumber >= 1 && reqWeekNumber <= 12) {
-        const weekSess = await tx.session.findFirst({
-          where: { pairId, weekNumber: reqWeekNumber },
-          select: { status: true },
-        });
-        if (weekSess && (weekSess.status === "COMPLETED" || weekSess.status === "MISSED")) {
-          throw new AccessError(
-            403,
-            `Off-record / On-record mode is locked for completed Week ${reqWeekNumber}. Only the Mentor can re-open this week for rework.`,
-          );
-        }
-      }
       let data;
-      if (body.action === "PAUSE")
+      if (body.action === "PAUSE") {
+        const reqWeekNumber = Number(body.weekNumber);
+        if (
+          Number.isInteger(reqWeekNumber) &&
+          reqWeekNumber >= 1 &&
+          reqWeekNumber <= 12
+        ) {
+          const weekSess = await tx.session.findFirst({
+            where: { pairId, weekNumber: reqWeekNumber },
+            select: { status: true },
+          });
+          if (
+            weekSess &&
+            (weekSess.status === "COMPLETED" || weekSess.status === "MISSED")
+          ) {
+            throw new AccessError(
+              403,
+              `Off-record mode is locked while viewing completed Week ${reqWeekNumber}.`,
+            );
+          }
+        }
         data = { isOffRecord: true, resumeMentor: false, resumeMentee: false };
-      else if (body.action === "RESUME") {
-        const mentor =
-          pair.resumeMentor || user.employeeCode === pair.mentorCode;
-        const mentee =
-          pair.resumeMentee || user.employeeCode === pair.menteeCode;
+      } else if (body.action === "RESUME") {
         data = {
-          isOffRecord: !(mentor && mentee),
-          resumeMentor: mentor,
-          resumeMentee: mentee,
+          isOffRecord: false,
+          resumeMentor: false,
+          resumeMentee: false,
         };
       } else throw new AccessError(400, "Invalid mode action.");
       const updated = await tx.mentoringPair.update({

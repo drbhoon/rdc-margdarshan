@@ -1182,6 +1182,72 @@ function SessionEditor({
         </p>
       )}
 
+      {pair.isOffRecord && (
+        <div
+          role="alert"
+          style={{
+            padding: "14px 18px",
+            borderRadius: 10,
+            backgroundColor: "#fffbeb",
+            border: "2px solid #f59e0b",
+            color: "#92400e",
+            fontSize: 13,
+            fontWeight: 600,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
+          <div>
+            ⏸️ <strong>Off-Record Mode is Active:</strong> Scheduling, agenda,
+            Q&amp;A, and session saving are paused while this pair is Off-Record.
+            Click the button on the right to resume On-Record mode and unlock
+            this page immediately.
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              void send("/mode", "PUT", {
+                action: "RESUME",
+                version: pair.version,
+                weekNumber: record.weekNumber,
+              })
+            }
+            style={{
+              backgroundColor: "#16a34a",
+              color: "#ffffff",
+              fontWeight: 800,
+              fontSize: 13,
+              padding: "8px 16px",
+              borderRadius: 8,
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            🔓 Resume On-Record Mode &amp; Unlock Page
+          </button>
+        </div>
+      )}
+
+      {["TERMINATED", "DECLINED"].includes(pair.status) && (
+        <div
+          role="alert"
+          style={{
+            padding: "12px 16px",
+            borderRadius: 10,
+            backgroundColor: "#fef2f2",
+            border: "2px solid #ef4444",
+            color: "#991b1b",
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          🔒 This mentoring relationship has status <strong>{pair.status}</strong> and is read-only.
+        </div>
+      )}
+
       {isFutureLockedWeek && (
         <div
           role="status"
@@ -2836,12 +2902,26 @@ export default function MentoringSpace() {
     }>
   >([]);
   const dirty = useRef(new Set<string>());
+  const initializedPairWeekRef = useRef<string>("");
 
   const reload = useCallback(async () => {
     const res = await fetch("/api/pair/" + pairId, { cache: "no-store" });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || "Unable to load records.");
     setData(json);
+    if (
+      initializedPairWeekRef.current !== pairId &&
+      json?.pair?.sessions?.length
+    ) {
+      initializedPairWeekRef.current = pairId;
+      const pending = (json.pair.sessions as SessionRecord[])
+        .slice()
+        .sort((a, b) => a.weekNumber - b.weekNumber)
+        .find((s) => s.status !== "COMPLETED" && s.status !== "MISSED");
+      if (pending) {
+        setWeek(pending.weekNumber);
+      }
+    }
   }, [pairId]);
 
   useEffect(() => {
@@ -3177,21 +3257,27 @@ export default function MentoringSpace() {
             {completedSessionsCount} of 12 weeks completed
           </span>
         </div>
-        {participant && !ended && (() => {
+        {(participant || user.role === "ADMIN") && !ended && (() => {
           const isCurrentWeekCompleted =
             session?.status === "COMPLETED" || session?.status === "MISSED";
+          const pauseLocked = !pair.isOffRecord && isCurrentWeekCompleted;
           return (
             <button
               type="button"
-              className={pair.isOffRecord ? "secondary" : "danger"}
-              disabled={busy || isCurrentWeekCompleted}
+              className={pair.isOffRecord ? "" : "danger"}
+              style={
+                pair.isOffRecord
+                  ? { backgroundColor: "#16a34a", color: "#ffffff", fontWeight: 800 }
+                  : undefined
+              }
+              disabled={busy || pauseLocked}
               title={
-                isCurrentWeekCompleted
-                  ? `Off-record / On-record mode is locked while viewing completed Week ${week}. Only the Mentor can re-open this week for rework.`
+                pauseLocked
+                  ? `Off-record mode is locked while viewing completed Week ${week}.`
                   : undefined
               }
               onClick={() => {
-                if (isCurrentWeekCompleted) return;
+                if (pauseLocked) return;
                 if (
                   !pair.isOffRecord &&
                   dirty.current.size &&
@@ -3207,10 +3293,10 @@ export default function MentoringSpace() {
                 });
               }}
             >
-              {isCurrentWeekCompleted
-                ? `🔒 Off-Record Locked (Week ${week} Completed)`
-                : pair.isOffRecord
-                  ? "Resume recording"
+              {pair.isOffRecord
+                ? "🔓 Resume On-Record Mode"
+                : pauseLocked
+                  ? `🔒 Off-Record Locked (Week ${week} Completed)`
                   : "Go off record"}
             </button>
           );
@@ -3220,16 +3306,44 @@ export default function MentoringSpace() {
       {awaitingAcceptance && renderAcceptanceBanner()}
 
       {pair.isOffRecord && (
-        <div className="notice warning">
-          <strong>Off record</strong>
-          <p>
-            Saving and new AI requests are paused. Continue your conversation
-            outside the app. Both participants must agree to resume.
-          </p>
-          <p className="muted">
-            Resume agreement: Mentor {pair.resumeMentor ? "✓" : "pending"} ·
-            Mentee {pair.resumeMentee ? "✓" : "pending"}
-          </p>
+        <div
+          className="notice warning"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75rem",
+          }}
+        >
+          <div>
+            <strong>⏸️ Off-Record Mode Active</strong>
+            <p style={{ margin: "4px 0 0 0" }}>
+              Saving, scheduling, and new AI requests are paused while Off-Record.
+              Click <strong>Resume On-Record Mode</strong> to unlock all session
+              controls immediately.
+            </p>
+          </div>
+          {(participant || user.role === "ADMIN") && !ended && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void send("/mode", "PUT", {
+                  action: "RESUME",
+                  version: pair.version,
+                  weekNumber: week,
+                })
+              }
+              style={{
+                backgroundColor: "#16a34a",
+                color: "#ffffff",
+                fontWeight: 800,
+              }}
+            >
+              🔓 Resume On-Record Mode
+            </button>
+          )}
         </div>
       )}
 

@@ -65,6 +65,31 @@ export async function ensureDatabaseSchema() {
           console.warn("Session week migration notice:", migErr instanceof Error ? migErr.message : migErr);
         }
 
+        // One-time unlock of pairs deadlocked in Off-Record mode from prior two-party/completed-week lock
+        try {
+          await pool.query(`
+            CREATE TABLE IF NOT EXISTS "_AppMigrations" (
+              "name" TEXT PRIMARY KEY,
+              "appliedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+          `);
+          const migCheck = await pool.query(
+            `SELECT 1 FROM "_AppMigrations" WHERE "name" = '20261125_unlock_deadlocked_offrecord'`,
+          );
+          if (migCheck.rowCount === 0) {
+            await pool.query(`
+              UPDATE "MentoringPair"
+              SET "isOffRecord" = false, "resumeMentor" = false, "resumeMentee" = false
+              WHERE "isOffRecord" = true;
+            `);
+            await pool.query(
+              `INSERT INTO "_AppMigrations" ("name") VALUES ('20261125_unlock_deadlocked_offrecord') ON CONFLICT DO NOTHING`,
+            );
+          }
+        } catch (offRecErr) {
+          console.warn("Off-record unlock migration notice:", offRecErr instanceof Error ? offRecErr.message : offRecErr);
+        }
+
         schemaEnsured = true;
       } catch (err) {
         console.error("Schema reconciliation error:", err instanceof Error ? err.message : err);
