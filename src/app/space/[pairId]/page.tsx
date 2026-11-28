@@ -164,14 +164,36 @@ const themes: Record<number, string> = {
   12: "Growth review & next steps",
 };
 
-const fields = [
-  ["agenda", "Agenda"],
-  ["preSessionNotes", "Preparation"],
-  ["discussionPoints", "What we discussed"],
-  ["insights", "Learning & insights"],
-  ["commitments", "Commitments"],
-  ["supportNeeded", "Support needed"],
-] as const;
+interface SpeechRecognitionAlternative {
+  transcript?: string;
+}
+
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  [index: number]: SpeechRecognitionAlternative | undefined;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResult>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 
 const displayTime = (value: string) =>
   new Date(value).toLocaleString("en-IN", {
@@ -229,20 +251,33 @@ function SessionEditor({
     ? parsedSavedTranscript.mentor
     : parsedSavedTranscript.mentee || parsedSavedTranscript.legacy;
 
-  const [base, setBase] = useState(record);
   const [dirty, setDirty] = useState(false);
+  const [dirtyVersion, setDirtyVersion] = useState<number | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [transcriptionDraft, setTranscriptionDraft] = useState(
-    mySavedTranscript || "",
+  const [transcriptionEdited, setTranscriptionEdited] = useState<string | null>(
+    null,
   );
-  const [meetingNotesDraft, setMeetingNotesDraft] = useState(
-    record.meetingNotes || "",
+  const transcriptionDraft = transcriptionEdited ?? (mySavedTranscript || "");
+  const setTranscriptionDraft = (val: string) => setTranscriptionEdited(val);
+
+  const [meetingNotesEdited, setMeetingNotesEdited] = useState<string | null>(
+    null,
   );
+  const meetingNotesDraft = meetingNotesEdited ?? (record.meetingNotes || "");
+  const setMeetingNotesDraft = (val: string) => setMeetingNotesEdited(val);
+
   const initialSchedule = parseIstParts(record.scheduledTime);
-  const [scheduleDate, setScheduleDate] = useState(initialSchedule.date);
-  const [scheduleTime, setScheduleTime] = useState(initialSchedule.time);
-  const [scheduleTouched, setScheduleTouched] = useState(false);
-  const lastScheduledTimeRef = useRef<string | null>(record.scheduledTime);
+  const [scheduleDateEdited, setScheduleDateEdited] = useState<string | null>(
+    null,
+  );
+  const [scheduleTimeEdited, setScheduleTimeEdited] = useState<string | null>(
+    null,
+  );
+  const scheduleDate = scheduleDateEdited ?? initialSchedule.date;
+  const scheduleTime = scheduleTimeEdited ?? initialSchedule.time;
+  const setScheduleDate = (val: string) => setScheduleDateEdited(val);
+  const setScheduleTime = (val: string) => setScheduleTimeEdited(val);
+  const [, setScheduleTouched] = useState(false);
 
   const [summarizingMinutes, setSummarizingMinutes] = useState(false);
   const [speechLang, setSpeechLang] = useState<"en-IN" | "en-US">("en-IN");
@@ -254,13 +289,12 @@ function SessionEditor({
   const [showMissedPrompt, setShowMissedPrompt] = useState(false);
   const [missedReasonDraft, setMissedReasonDraft] = useState("");
 
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoSaveTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const transcriptionRef = useRef<string>(mySavedTranscript || "");
   const interimRef = useRef<string>("");
   const isTranscribingRef = useRef<boolean>(false);
-  const lastRecordIdRef = useRef<string>(record.id);
 
   const [confirmMenteeSubmit, setConfirmMenteeSubmit] = useState(false);
   const [confirmMentorSubmit, setConfirmMentorSubmit] = useState(false);
@@ -318,71 +352,11 @@ function SessionEditor({
     isFutureLockedWeek ||
     isCompletedOrMissedLocked;
 
-  if (!dirty && !isTranscribing && base.version !== record.version) {
-    setBase(record);
-    if (mySavedTranscript && mySavedTranscript !== transcriptionRef.current) {
-      transcriptionRef.current = mySavedTranscript;
-      setTranscriptionDraft(mySavedTranscript);
-    }
-    if ((record.meetingNotes || "") !== meetingNotesDraft) {
-      setMeetingNotesDraft(record.meetingNotes || "");
-    }
-  }
-
   useEffect(() => {
-    if (record.isRecordingConsentGranted) {
-      setLocalMeetingJoined(true);
+    if (!dirty && !isTranscribing) {
+      transcriptionRef.current = mySavedTranscript || "";
     }
-  }, [record.isRecordingConsentGranted]);
-
-  useEffect(() => {
-    if (record.id !== lastRecordIdRef.current) {
-      lastRecordIdRef.current = record.id;
-      lastScheduledTimeRef.current = record.scheduledTime;
-      const nextSched = parseIstParts(record.scheduledTime);
-      setScheduleDate(nextSched.date);
-      setScheduleTime(nextSched.time);
-      setScheduleTouched(false);
-      const initialNotes = mySavedTranscript || "";
-      transcriptionRef.current = initialNotes;
-      interimRef.current = "";
-      setTranscriptionDraft(initialNotes);
-      setMeetingNotesDraft(record.meetingNotes || "");
-      setInterimTranscript("");
-      setLocalMeetingJoined(Boolean(record.isRecordingConsentGranted));
-      form.current?.reset();
-      return;
-    }
-
-    if (record.scheduledTime !== lastScheduledTimeRef.current) {
-      lastScheduledTimeRef.current = record.scheduledTime;
-      if (!scheduleTouched) {
-        const nextSched = parseIstParts(record.scheduledTime);
-        setScheduleDate(nextSched.date);
-        setScheduleTime(nextSched.time);
-      }
-    }
-
-    if (!dirty && !scheduleTouched && !isTranscribingRef.current) {
-      if (mySavedTranscript && mySavedTranscript !== transcriptionRef.current) {
-        transcriptionRef.current = mySavedTranscript;
-        setTranscriptionDraft(mySavedTranscript);
-      }
-      if ((record.meetingNotes || "") !== meetingNotesDraft) {
-        setMeetingNotesDraft(record.meetingNotes || "");
-      }
-    }
-  }, [
-    base,
-    dirty,
-    scheduleTouched,
-    mySavedTranscript,
-    meetingNotesDraft,
-    record.id,
-    record.scheduledTime,
-    record.meetingNotes,
-    record.isRecordingConsentGranted,
-  ]);
+  }, [dirty, isTranscribing, mySavedTranscript]);
 
   useEffect(() => {
     return () => {
@@ -538,19 +512,11 @@ function SessionEditor({
       return;
     }
 
-    const SpeechRec =
-      (
-        window as unknown as {
-          SpeechRecognition?: any;
-          webkitSpeechRecognition?: any;
-        }
-      ).SpeechRecognition ||
-      (
-        window as unknown as {
-          SpeechRecognition?: any;
-          webkitSpeechRecognition?: any;
-        }
-      ).webkitSpeechRecognition;
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
       alert(
@@ -567,7 +533,7 @@ function SessionEditor({
         rec.interimResults = true;
         rec.lang = speechLang;
 
-        rec.onresult = (event: any) => {
+        rec.onresult = (event: SpeechRecognitionEventLike) => {
           let finalChunk = "";
           let liveInterim = "";
           for (let i = event.resultIndex; i < event.results.length; ++i) {
@@ -598,7 +564,7 @@ function SessionEditor({
           }
         };
 
-        rec.onerror = (event: any) => {
+        rec.onerror = (event: SpeechRecognitionErrorEventLike) => {
           console.warn("Speech recognition segment notice:", event.error);
           if (
             event.error === "not-allowed" ||
@@ -1121,7 +1087,7 @@ function SessionEditor({
       payload.menteeTranscription = latestTranscript;
     }
 
-    payload.status = record.status || base.status;
+    payload.status = record.status || "SCHEDULED";
     if (scheduleDate) {
       const cleanTime = (scheduleTime || "15:00").slice(0, 5);
       payload.scheduledTime = `${scheduleDate}T${cleanTime}:00+05:30`;
@@ -1171,11 +1137,12 @@ function SessionEditor({
       onSubmit={saveLogisticsAndMinutes}
       onChange={() => {
         setDirty(true);
+        setDirtyVersion((prev) => prev ?? record.version);
         dirtyChanged(record.id, true);
       }}
       className="space-y-6"
     >
-      {dirty && record.version !== base.version && (
+      {dirty && dirtyVersion !== null && record.version !== dirtyVersion && (
         <p className="notice warning">
           A newer version is available. Your draft is still here. Copy any text
           you need, then reload the saved version.
@@ -1753,7 +1720,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="agenda"
-                defaultValue={base.agenda ?? ""}
+                defaultValue={record.agenda ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -1772,7 +1739,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="preSessionNotes"
-                defaultValue={base.preSessionNotes ?? ""}
+                defaultValue={record.preSessionNotes ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -1791,7 +1758,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="discussionPoints"
-                defaultValue={base.discussionPoints ?? ""}
+                defaultValue={record.discussionPoints ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -1810,7 +1777,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="insights"
-                defaultValue={base.insights ?? ""}
+                defaultValue={record.insights ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -1829,7 +1796,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="commitments"
-                defaultValue={base.commitments ?? ""}
+                defaultValue={record.commitments ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -1848,7 +1815,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="supportNeeded"
-                defaultValue={base.supportNeeded ?? ""}
+                defaultValue={record.supportNeeded ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -1867,7 +1834,7 @@ function SessionEditor({
               </span>
               <textarea
                 name="postSessionReflectionMentee"
-                defaultValue={base.postSessionReflectionMentee ?? ""}
+                defaultValue={record.postSessionReflectionMentee ?? ""}
                 readOnly={isMenteeBoxLocked}
                 onChange={() => setMenteeQaError(null)}
                 placeholder={
@@ -2109,7 +2076,7 @@ function SessionEditor({
                 </span>
                 <textarea
                   name="mentorComments"
-                  defaultValue={base.mentorComments ?? ""}
+                  defaultValue={record.mentorComments ?? ""}
                   readOnly={isMentorBoxLocked}
                   onChange={() => setMentorQaError(null)}
                   placeholder={
@@ -2138,7 +2105,7 @@ function SessionEditor({
                 </span>
                 <textarea
                   name="postSessionReflectionMentor"
-                  defaultValue={base.postSessionReflectionMentor ?? ""}
+                  defaultValue={record.postSessionReflectionMentor ?? ""}
                   readOnly={isMentorBoxLocked}
                   onChange={() => setMentorQaError(null)}
                   placeholder={
@@ -2350,7 +2317,7 @@ function SessionEditor({
                       lineHeight: 1.5,
                     }}
                   >
-                    {base.mentorComments ||
+                    {record.mentorComments ||
                       "Your mentor has not added guidance comments for this week yet. They will appear here once saved."}
                   </p>
                 </div>
@@ -2745,17 +2712,16 @@ function SessionEditor({
                 )
               ) {
                 setDirty(false);
+                setDirtyVersion(null);
                 setScheduleTouched(false);
                 dirtyChanged(record.id, false);
-                setBase(record);
-                const savedSched = parseIstParts(record.scheduledTime);
-                setScheduleDate(savedSched.date);
-                setScheduleTime(savedSched.time);
+                setScheduleDateEdited(null);
+                setScheduleTimeEdited(null);
                 const savedTranscript = mySavedTranscript || "";
                 transcriptionRef.current = savedTranscript;
                 interimRef.current = "";
-                setTranscriptionDraft(savedTranscript);
-                setMeetingNotesDraft(record.meetingNotes || "");
+                setTranscriptionEdited(null);
+                setMeetingNotesEdited(null);
                 setInterimTranscript("");
                 form.current?.reset();
               }
@@ -2926,16 +2892,44 @@ export default function MentoringSpace() {
 
   useEffect(() => {
     if (!user) return;
-    void reload().catch((e) => setError(e.message));
-    const timer = setInterval(
-      () =>
-        void reload().catch(() =>
-          setError("Connection interrupted. Saving may be unavailable."),
-        ),
-      10000,
-    );
-    return () => clearInterval(timer);
-  }, [user, reload]);
+    let active = true;
+    const sync = (isInitial: boolean) => {
+      fetch("/api/pair/" + pairId, { cache: "no-store" })
+        .then(async (res) => {
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || "Unable to load records.");
+          if (!active) return;
+          setData(json);
+          if (
+            initializedPairWeekRef.current !== pairId &&
+            json?.pair?.sessions?.length
+          ) {
+            initializedPairWeekRef.current = pairId;
+            const pending = (json.pair.sessions as SessionRecord[])
+              .slice()
+              .sort((a, b) => a.weekNumber - b.weekNumber)
+              .find((s) => s.status !== "COMPLETED" && s.status !== "MISSED");
+            if (pending) setWeek(pending.weekNumber);
+          }
+        })
+        .catch((e) => {
+          if (!active) return;
+          setError(
+            isInitial
+              ? e instanceof Error
+                ? e.message
+                : "Unable to load records."
+              : "Connection interrupted. Saving may be unavailable.",
+          );
+        });
+    };
+    sync(true);
+    const timer = setInterval(() => sync(false), 10000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user, pairId]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -3235,6 +3229,22 @@ export default function MentoringSpace() {
     </div>
   );
 
+  const handleToggleOffRecord = async () => {
+    if (
+      !pair.isOffRecord &&
+      dirty.current.size &&
+      !window.confirm(
+        "You have unsaved drafts. Going off record pauses saving; drafts stay in this tab. Continue?",
+      )
+    )
+      return;
+    await send("/mode", "PUT", {
+      action: pair.isOffRecord ? "RESUME" : "PAUSE",
+      version: pair.version,
+      weekNumber: week,
+    });
+  };
+
   return (
     <main className="coach">
       <section className="resume-card">
@@ -3278,19 +3288,7 @@ export default function MentoringSpace() {
               }
               onClick={() => {
                 if (pauseLocked) return;
-                if (
-                  !pair.isOffRecord &&
-                  dirty.current.size &&
-                  !window.confirm(
-                    "You have unsaved drafts. Going off record pauses saving; drafts stay in this tab. Continue?",
-                  )
-                )
-                  return;
-                void send("/mode", "PUT", {
-                  action: pair.isOffRecord ? "RESUME" : "PAUSE",
-                  version: pair.version,
-                  weekNumber: week,
-                });
+                void handleToggleOffRecord();
               }}
             >
               {pair.isOffRecord

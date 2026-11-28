@@ -114,7 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(null);
     setAllUsers([]);
-    window.location.assign("/login");
+    router.replace("/login");
+    router.refresh();
   };
   const login = async (code: string) => {
     try {
@@ -126,7 +127,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const d = await r.json();
       if (!r.ok) return { success: false, error: d.error || "Login failed" };
       await refreshUser();
-      window.location.assign("/dashboard");
+      router.replace("/dashboard");
+      router.refresh();
       return { success: true };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : "Connection failed" };

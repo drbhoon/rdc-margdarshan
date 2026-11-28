@@ -308,10 +308,14 @@ export const PUT = protectedRoute(
       }
 
       if (body.mentorComments !== undefined) {
-        if (user.role !== "ADMIN" && user.employeeCode !== pair.mentorCode) {
-          throw new AccessError(403, "Only the mentor or administrator can write mentor guidance comments.");
+        const nextComments = textValue(body.mentorComments);
+        const prevComments = previous.mentorComments ?? "";
+        if (nextComments !== prevComments) {
+          if (user.role !== "ADMIN" && user.employeeCode !== pair.mentorCode) {
+            throw new AccessError(403, "Only the mentor or administrator can write mentor guidance comments.");
+          }
+          data.mentorComments = nextComments;
         }
-        data.mentorComments = textValue(body.mentorComments);
       }
 
       for (const [key, owner] of [
@@ -475,7 +479,7 @@ export const PUT = protectedRoute(
             googleMeetLink: session.googleMeetLink,
             agenda: session.agenda,
             pairId,
-          });
+          }).catch((e) => console.warn("Mentee schedule email notice:", e));
           void sendSessionScheduledEmail({
             to: pair.mentor.email,
             name: pair.mentor.name,
@@ -486,7 +490,7 @@ export const PUT = protectedRoute(
             googleMeetLink: session.googleMeetLink,
             agenda: session.agenda,
             pairId,
-          });
+          }).catch((e) => console.warn("Mentor schedule email notice:", e));
         }
 
         // 2. Session Marked as Completed -> Auto trigger Feedback & Post-session email
@@ -500,7 +504,7 @@ export const PUT = protectedRoute(
             discussionPoints: session.discussionPoints,
             commitments: session.commitments,
             pairId,
-          });
+          }).catch((e) => console.warn("Mentee completion email notice:", e));
           void sendSessionCompletedFeedbackEmail({
             to: pair.mentor.email,
             name: pair.mentor.name,
@@ -510,7 +514,7 @@ export const PUT = protectedRoute(
             discussionPoints: session.discussionPoints,
             commitments: session.commitments,
             pairId,
-          });
+          }).catch((e) => console.warn("Mentor completion email notice:", e));
         }
       }
     } catch (mailErr) {

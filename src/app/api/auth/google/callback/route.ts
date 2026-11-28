@@ -16,7 +16,7 @@ import {
 } from "@/lib/auth-policy";
 import { SESSION_COOKIE, SESSION_SECONDS, tokenHash } from "@/lib/auth";
 export async function GET(req: NextRequest) {
-  const origin = appOrigin();
+  const origin = appOrigin(req.nextUrl.origin);
   let response: NextResponse;
   try {
     const saved = openState(req.cookies.get(OAUTH_COOKIE)?.value || "");

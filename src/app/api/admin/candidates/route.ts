@@ -143,8 +143,11 @@ export const POST = protectedRoute(async (req: NextRequest) => {
             400,
             "Each candidate needs a code, name, corporate email (@rdc.in or @ultrafine.in) and mentor/mentee role.",
           );
-        const mentorCapacity =
-          c.role === "MENTOR" ? Number(c.mentorCapacity ?? 2) : 1;
+        const rawCap =
+          c.mentorCapacity === "" || c.mentorCapacity == null
+            ? 2
+            : Number(c.mentorCapacity);
+        const mentorCapacity = c.role === "MENTOR" ? rawCap : 1;
         if (
           !Number.isInteger(mentorCapacity) ||
           mentorCapacity < 1 ||

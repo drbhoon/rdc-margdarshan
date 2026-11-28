@@ -31,27 +31,30 @@ function parseDualTranscript(raw?: string | null): {
   if (!value) return { mentor: "", mentee: "", legacy: "" };
   const mentorTag = "=== [MENTOR TRANSCRIPTION] ===";
   const menteeTag = "=== [MENTEE TRANSCRIPTION] ===";
-  const mIdx = value.indexOf(mentorTag);
-  const eIdx = value.indexOf(menteeTag);
-  if (mIdx === -1 && eIdx === -1) {
+  const legacyTag = "=== [SHARED TRANSCRIPTION] ===";
+  if (
+    !value.includes(mentorTag) &&
+    !value.includes(menteeTag) &&
+    !value.includes(legacyTag)
+  ) {
     return { mentor: "", mentee: "", legacy: value };
   }
-  let mentor = "";
-  let mentee = "";
-  if (mIdx !== -1 && eIdx !== -1) {
-    if (mIdx < eIdx) {
-      mentor = value.slice(mIdx + mentorTag.length, eIdx).trim();
-      mentee = value.slice(eIdx + menteeTag.length).trim();
-    } else {
-      mentee = value.slice(eIdx + menteeTag.length, mIdx).trim();
-      mentor = value.slice(mIdx + mentorTag.length).trim();
-    }
-  } else if (mIdx !== -1) {
-    mentor = value.slice(mIdx + mentorTag.length).trim();
-  } else if (eIdx !== -1) {
-    mentee = value.slice(eIdx + menteeTag.length).trim();
-  }
-  return { mentor, mentee, legacy: "" };
+  const extractSection = (marker: string) => {
+    const startIdx = value.indexOf(marker);
+    if (startIdx === -1) return "";
+    const contentStart = startIdx + marker.length;
+    const nextIndices = [mentorTag, menteeTag, legacyTag]
+      .map((m) => value.indexOf(m, contentStart))
+      .filter((idx) => idx !== -1);
+    const endIdx =
+      nextIndices.length > 0 ? Math.min(...nextIndices) : value.length;
+    return value.slice(contentStart, endIdx).trim();
+  };
+  return {
+    mentor: extractSection(mentorTag),
+    mentee: extractSection(menteeTag),
+    legacy: extractSection(legacyTag),
+  };
 }
 
 function buildDeterministicMinutes({

@@ -155,7 +155,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="side-user-text">
             <strong>{user.name}</strong>
-            <span>{user.email || user.role}</span>
+            <span>
+              {user.role === "ADMIN"
+                ? "Administrator"
+                : user.role === "MENTOR"
+                  ? "Mentor"
+                  : "Mentee"}
+              {user.email ? ` · ${user.email}` : ""}
+            </span>
           </div>
           {signOutButton}
         </div>
@@ -228,6 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={item.href}
                       href={item.href}
                       className={isActive(item.href) ? "active" : undefined}
+                      onClick={() => setOpenAt(null)}
                     >
                       <Icon size={20} aria-hidden="true" />
                       {item.label}

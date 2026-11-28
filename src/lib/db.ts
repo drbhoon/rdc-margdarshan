@@ -8,7 +8,13 @@ const globals = globalThis as unknown as {
 };
 
 export const pool =
-  globals.pool ?? new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  globals.pool ??
+  new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
+    max: 15,
+  });
 export const prisma =
   globals.prisma ?? new PrismaClient({ adapter: new PrismaPg(pool) });
 globals.pool = pool;

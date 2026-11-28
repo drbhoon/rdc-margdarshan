@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Shield, Mail } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -36,25 +37,23 @@ const personas = [
   },
 ] as const;
 
-export default function LoginPage() {
+function LoginContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { login, refreshUser } = useAuth();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [identifier, setIdentifier] = useState("");
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const emp = params.get("emp") || params.get("code") || params.get("email");
-    if (emp) {
-      setIdentifier(emp);
-    }
-    if (params.get("error") === "google_signin") {
-      setError(
-        "Google Workspace SSO is restricted to internal @rdc.in accounts. Please sign in directly using your Corporate Email (@ultrafine.in or @rdc.in) or Employee ID in the box below.",
-      );
-    }
-  }, []);
+  const [error, setError] = useState(() =>
+    searchParams.get("error") === "google_signin"
+      ? "Google Workspace SSO is restricted to internal @rdc.in accounts. Please sign in directly using your Corporate Email (@ultrafine.in or @rdc.in) or Employee ID in the box below."
+      : "",
+  );
+  const [identifier, setIdentifier] = useState(
+    () =>
+      searchParams.get("emp") ||
+      searchParams.get("code") ||
+      searchParams.get("email") ||
+      "",
+  );
 
   async function handleDirectSignIn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,7 +73,8 @@ export default function LoginPage() {
         return;
       }
       await refreshUser();
-      window.location.assign("/dashboard");
+      router.replace("/dashboard");
+      router.refresh();
     } catch {
       setError("Network error. Please try again.");
       setBusy(false);
@@ -102,7 +102,12 @@ export default function LoginPage() {
               width={104}
               height={64}
             />
-            <span>RDC Concrete (India) Limited</span>
+            <div>
+              <div>RDC Concrete (India) Limited</div>
+              <div className="muted" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
+                12-Week Guided Mentoring &amp; Coaching
+              </div>
+            </div>
           </div>
           <h1>MARGDARSHAN — MENTORING PLATFORM OF RDC</h1>
           <p>
@@ -255,5 +260,13 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="login-page">Loading sign-in…</main>}>
+      <LoginContent />
+    </Suspense>
   );
 }

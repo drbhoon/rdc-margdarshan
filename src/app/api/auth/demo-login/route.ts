@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { randomToken } from "@/lib/google-oauth";
 import { SESSION_COOKIE, SESSION_SECONDS, tokenHash } from "@/lib/auth";
 import { ensureDemoData, DEMO_ACCOUNTS } from "@/lib/demo-data";
+import { corporateEmail, effectiveRole } from "@/lib/auth-policy";
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!employee) {
+    if (!employee || !employee.isActive || !corporateEmail(employee.email)) {
       return NextResponse.json(
         { error: "Employee account could not be found." },
         { status: 404 }
@@ -51,14 +52,15 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const role = effectiveRole(employee);
     const response = NextResponse.json({
       success: true,
-      message: `Signed in as ${employee.name} (${employee.role})`,
+      message: `Signed in as ${employee.name} (${role})`,
       user: {
         employeeCode: employee.employeeCode,
         name: employee.name,
         email: employee.email,
-        role: employee.role,
+        role,
       },
     });
 

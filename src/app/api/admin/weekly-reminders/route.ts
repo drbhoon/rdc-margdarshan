@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { prisma, ensureDatabaseSchema } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { AccessError } from "@/lib/access";
+import { AccessError, protectedRoute } from "@/lib/access";
 import { sendWeeklyReminderEmail } from "@/lib/email";
 
 const weekThemes: Record<number, string> = {
@@ -182,6 +182,7 @@ async function runWeeklyReminders({
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureDatabaseSchema();
     const cronSecret = process.env.CRON_SECRET?.trim();
     const authHeader = req.headers.get("authorization") || "";
     const querySecret = req.nextUrl.searchParams.get("secret") || "";
@@ -220,34 +221,20 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const user = await getSession();
-    if (!user || user.role !== "ADMIN") {
-      throw new AccessError(403, "Administrator access required.");
-    }
+export const POST = protectedRoute(async (req: NextRequest) => {
+  const user = (await getSession())!;
+  const body = await req.json().catch(() => ({}));
+  const rawWeek = Number(body.weekNumber);
+  const targetWeek =
+    Number.isInteger(rawWeek) && rawWeek >= 1 && rawWeek <= 12
+      ? rawWeek
+      : null;
 
-    const body = await req.json().catch(() => ({}));
-    const rawWeek = Number(body.weekNumber);
-    const targetWeek =
-      Number.isInteger(rawWeek) && rawWeek >= 1 && rawWeek <= 12
-        ? rawWeek
-        : null;
+  const result = await runWeeklyReminders({
+    targetWeek,
+    performedByCode: user.employeeCode,
+    customAppUrl: req.nextUrl.origin,
+  });
 
-    const result = await runWeeklyReminders({
-      targetWeek,
-      performedByCode: user.employeeCode,
-      customAppUrl: req.nextUrl.origin,
-    });
-
-    return NextResponse.json({ ok: true, ...result });
-  } catch (err) {
-    if (err instanceof AccessError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
-    return NextResponse.json(
-      { error: "Failed to send weekly email reminders." },
-      { status: 500 },
-    );
-  }
-}
+  return NextResponse.json({ ok: true, ...result });
+});

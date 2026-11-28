@@ -38,8 +38,16 @@ export function protectedRoute<Args extends unknown[]>(
       if (path.startsWith("/api/admin/") && user.role !== "ADMIN")
         throw new AccessError(403, "Administrator access required.");
       const writing = !["GET", "HEAD", "OPTIONS"].includes(req.method);
-      if (writing && req.headers.get("origin") !== appOrigin())
-        throw new AccessError(403, "Invalid request origin.");
+      if (writing) {
+        const reqOrigin = req.headers.get("origin");
+        const expectedOrigin = appOrigin(req.nextUrl.origin);
+        const sameOriginFallback =
+          !reqOrigin && req.headers.get("sec-fetch-site") === "same-origin";
+        const matchesRequestOrigin =
+          reqOrigin === expectedOrigin || reqOrigin === req.nextUrl.origin;
+        if (!sameOriginFallback && !matchesRequestOrigin)
+          throw new AccessError(403, "Invalid request origin.");
+      }
       let body: Record<string, unknown> = {};
       if (writing) {
         const raw = await req.clone().text();
@@ -77,7 +85,8 @@ export function protectedRoute<Args extends unknown[]>(
           !path.endsWith("/respond")
         )
           throw new AccessError(409, "This relationship is read-only.");
-        const sid = path.match(/\/session\/([^/]+)$/)?.[1] || body.sessionId;
+        const sid =
+          path.match(/\/session\/([^/]+)(?:\/|$)/)?.[1] || body.sessionId;
         if (sid) {
           if (
             typeof sid !== "string" ||

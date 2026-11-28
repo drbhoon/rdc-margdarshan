@@ -19,7 +19,6 @@ import {
   Sparkles,
   BookOpen,
   CheckCircle2,
-  ArrowRight,
   Plus,
   TrendingUp,
   UserCheck,

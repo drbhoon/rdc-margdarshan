@@ -71,11 +71,13 @@ export function validGoogleIdentity(
     hasSub && isVerified && isCorporate && matchesDomain && matchesNonce,
   );
 }
-export function appOrigin(): string {
+export function appOrigin(fallbackOrigin?: string): string {
   const raw =
     process.env.APP_URL?.trim() ||
     process.env.NEXTAUTH_URL?.trim() ||
-    process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+    process.env.RAILWAY_PUBLIC_DOMAIN?.trim() ||
+    fallbackOrigin?.trim() ||
+    (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "");
   if (!raw) throw new Error("APP_URL is required");
   const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   const url = new URL(withProtocol);
@@ -83,7 +85,10 @@ export function appOrigin(): string {
     url.username ||
     url.password ||
     (url.protocol !== "https:" &&
-      !(process.env.NODE_ENV !== "production" && url.hostname === "localhost"))
+      !(
+        process.env.NODE_ENV !== "production" &&
+        (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+      ))
   )
     throw new Error("Invalid APP_URL");
   return url.origin;

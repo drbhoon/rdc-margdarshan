@@ -11,7 +11,9 @@ export const GET = protectedRoute(
     const user = (await getSession())!;
     // JSON payloads are server-generated. Filter by exact pair identity, never substring matching.
     const logs = await prisma.auditLog.findMany({
+      where: { details: { contains: pairId } },
       orderBy: { timestamp: "desc" },
+      take: 250,
     });
     const history = logs.filter((log) => {
       try {

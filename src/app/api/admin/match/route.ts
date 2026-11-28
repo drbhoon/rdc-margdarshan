@@ -14,11 +14,13 @@ export const GET = protectedRoute(async (_req: NextRequest) => {
       role: "MENTEE",
       pairAsMentee: { none: { status: { in: [...openStatuses] } } },
     },
+    omit: { googleSubject: true },
     orderBy: { name: "asc" },
   });
 
   const mentors = await prisma.employee.findMany({
     where: { isActive: true, role: "MENTOR" },
+    omit: { googleSubject: true },
     include: {
       pairAsMentor: { where: { status: { in: [...openStatuses] } } },
     },
