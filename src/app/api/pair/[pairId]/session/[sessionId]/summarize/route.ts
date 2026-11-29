@@ -190,7 +190,9 @@ export const POST = protectedRoute(
     });
     let mode: "AI" | "STRUCTURED" = "STRUCTURED";
 
-    const key = process.env.GEMINI_API_KEY;
+    // The platform's shared OpenAI key, as Ask Coach. Blank, or OpenAI
+    // failing: the structured summary built above is kept.
+    const key = process.env.OPENAI_API_KEY?.trim();
     if (key && (mentorSpeech || menteeSpeech)) {
       try {
         const theme =
@@ -208,37 +210,36 @@ export const POST = protectedRoute(
           `1) Key Discussion Summary\n2) Decisions Agreed\n3) Next Action Points`;
 
         const response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" +
-            encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash") +
-            ":generateContent",
+          (process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1").replace(/\/$/, "") +
+            "/chat/completions",
           {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "x-goog-api-key": key,
+              Authorization: `Bearer ${key}`,
             },
             signal: AbortSignal.timeout(20000),
             body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: prompt }] }],
-              generationConfig: {
-                maxOutputTokens: 2048,
-                thinkingConfig: { thinkingBudget: 0 },
-              },
+              model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
+              messages: [{ role: "user", content: prompt }],
+              max_completion_tokens: 2048,
             }),
           },
         );
         if (response.ok) {
           const json = await response.json();
-          const text = json.candidates?.[0]?.content?.parts
-            ?.map((p: { text?: string }) => p.text ?? "")
-            .join("")
-            .trim();
+          const content: unknown = json.choices?.[0]?.message?.content;
+          const text = typeof content === "string" ? content.trim() : "";
           if (text) {
             generatedMinutes = text;
             mode = "AI";
           }
+        } else {
+          // Status only: the body can echo the transcript.
+          console.warn("[minutes] OpenAI answered", response.status);
         }
-      } catch {
+      } catch (err) {
+        console.warn("[minutes] OpenAI request failed:", err instanceof Error ? err.message : err);
         // Keep deterministic structured summary
       }
     }
