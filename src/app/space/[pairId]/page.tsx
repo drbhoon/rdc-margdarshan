@@ -1,5 +1,5 @@
 "use client";
-import { BASE_PATH } from "@/lib/base-path";
+import { BASE_PATH, navChanged } from "@/lib/base-path";
 import {
   useCallback,
   useEffect,
@@ -8,11 +8,13 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getDiscDetails, getHarmonyAdvice } from "@/lib/disc-guide";
 import { ProgressRing } from "@/components/progress-ring";
 import { CollapsibleCard } from "@/components/collapsible-card";
+import { schedule, fmtDay } from "@/lib/schedule";
 
 type Person = {
   employeeCode: string;
@@ -1411,6 +1413,11 @@ function SessionEditor({
                 🔒 Locked (Completed) — Only Mentor can start rework
               </span>
             )
+          ) : !isMentor ? (
+            // Only the mentor's word counts for the weekly rule.
+            <span className="pill" style={{ fontSize: 12, padding: "6px 12px" }}>
+              Your mentor marks this week completed after the meeting
+            </span>
           ) : (
             <button
               type="button"
@@ -2843,16 +2850,39 @@ function SessionEditor({
   );
 }
 
-export default function MentoringSpace() {
+// Weeks and sections are chosen from the left menu (desktop) or the top bar
+// (phone), which link to ?week=N, ?view=actions or ?view=journey. Nothing in
+// the page body is a tab (Dr Bhoon's standard design, 2026-11-29).
+export default function MentoringSpacePage() {
+  return (
+    <Suspense fallback={<main className="coach">Loading mentoring records…</main>}>
+      <MentoringSpace />
+    </Suspense>
+  );
+}
+
+const VIEWS: Record<string, string> = { actions: "Actions", journey: "Journey" };
+
+function MentoringSpace() {
   const { pairId } = useParams<{ pairId: string }>();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const { user, loading } = useAuth();
   const [data, setData] = useState<Space | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastActionPath, setLastActionPath] = useState("");
   const [busy, setBusy] = useState(false);
-  const [week, setWeek] = useState(1);
-  const [tab, setTab] = useState("Session");
+  // Without ?week= the page opens on the first week not yet done.
+  const [autoWeek, setAutoWeek] = useState(1);
+  const urlWeek = Number(searchParams.get("week"));
+  const week = Number.isInteger(urlWeek) && urlWeek >= 1 && urlWeek <= 12 ? urlWeek : autoWeek;
+  const tab = VIEWS[searchParams.get("view") || ""] || "Session";
+  const go = (query: string) =>
+    router.push(`/space/${pairId}${query ? `?${query}` : ""}`, { scroll: false });
+  const setWeek = (w: number) => go(`week=${w}`);
+  const setTab = (t: string) =>
+    go(t === "Session" ? `week=${week}` : `view=${t.toLowerCase()}`);
   const [spaceNextStepPrompt, setSpaceNextStepPrompt] = useState<{
     title: string;
     subtitle: string;
@@ -2869,6 +2899,20 @@ export default function MentoringSpace() {
     }>
   >([]);
   const dirty = useRef(new Set<string>());
+  useEffect(() => {
+    if (tab !== "Journey") return;
+    let live = true;
+    fetch(BASE_PATH + "/api/pair/" + pairId + "/history")
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error);
+        if (live) setHistory(j.history);
+      })
+      .catch((e) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [tab, pairId]);
   const initializedPairWeekRef = useRef<string>("");
 
   const reload = useCallback(async () => {
@@ -2886,7 +2930,7 @@ export default function MentoringSpace() {
         .sort((a, b) => a.weekNumber - b.weekNumber)
         .find((s) => s.status !== "COMPLETED" && s.status !== "MISSED");
       if (pending) {
-        setWeek(pending.weekNumber);
+        setAutoWeek(pending.weekNumber);
       }
     }
   }, [pairId]);
@@ -2910,7 +2954,7 @@ export default function MentoringSpace() {
               .slice()
               .sort((a, b) => a.weekNumber - b.weekNumber)
               .find((s) => s.status !== "COMPLETED" && s.status !== "MISSED");
-            if (pending) setWeek(pending.weekNumber);
+            if (pending) setAutoWeek(pending.weekNumber);
           }
         })
         .catch((e) => {
@@ -2957,6 +3001,7 @@ export default function MentoringSpace() {
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Save failed.");
       await reload();
+      navChanged();
       setNotice(
         path === "/respond"
           ? result.status === "ACTIVE"
@@ -3133,6 +3178,8 @@ export default function MentoringSpace() {
     (s) => s.status === "COMPLETED",
   ).length;
   const progressPct = Math.round((completedSessionsCount / 12) * 100);
+  const pairSchedule = schedule(pair);
+  const weekWindow = pairSchedule.window(week);
   const firstPendingWeek =
     pair.sessions
       .slice()
@@ -3257,15 +3304,14 @@ export default function MentoringSpace() {
         />
         <div className="resume-text">
           <span className="resume-kicker">
-            {pair.status} · 12-Week Mentoring Space
+            {completedSessionsCount} of 12 weeks completed
           </span>
           <strong>
             {pair.mentor.name} (Mentor) &amp; {pair.mentee.name} (Mentee)
           </strong>
-          <span>
-            Mentor: {pair.mentor.designation} ({pair.mentor.department}) · Mentee:{" "}
-            {pair.mentee.designation} ({pair.mentee.department}) ·{" "}
-            {completedSessionsCount} of 12 weeks completed
+          <span className="resume-detail">
+            {pair.mentor.designation} ({pair.mentor.department}) ·{" "}
+            {pair.mentee.designation} ({pair.mentee.department})
           </span>
         </div>
         {(participant || user.role === "ADMIN") && !ended && (() => {
@@ -3395,88 +3441,26 @@ export default function MentoringSpace() {
         </form>
       </CollapsibleCard>
 
-      {/* Main Navigation Tabs */}
-      <div className="report-tabs" role="tablist" aria-label="Space views">
-        {["Session", "Actions", "Journey"].map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={`tab-button${tab === t ? " active" : ""}`}
-            aria-pressed={tab === t}
-            onClick={() => {
-              setTab(t);
-              if (t === "Journey")
-                void fetch(BASE_PATH + "/api/pair/" + pairId + "/history")
-                  .then(async (r) => {
-                    const j = await r.json();
-                    if (!r.ok) throw new Error(j.error);
-                    setHistory(j.history);
-                  })
-                  .catch((e) => setError(e.message));
-            }}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {/* 12-Week Roadmap Bar */}
-      <div className="module-tab-list" role="tablist" aria-label="Programme weeks">
-        {Array.from({ length: 12 }, (_, i) => i + 1).map((w) => {
-          const s = pair.sessions.find((sess) => sess.weekNumber === w);
-          const isDone = s?.status === "COMPLETED";
-          const isMissed = s?.status === "MISSED";
-          const isScheduled = Boolean(s?.scheduledTime) && !isDone && !isMissed;
-          return (
-            <button
-              key={w}
-              type="button"
-              role="tab"
-              aria-selected={week === w}
-              className={`module-tab${
-                week === w ? " module-tab-active" : ""
-              }`}
-              onClick={() => setWeek(w)}
-              title={
-                isMissed
-                  ? `Week ${w} was marked as Missed`
-                  : isDone
-                    ? `Week ${w} Completed`
-                    : isScheduled
-                      ? `Week ${w} Scheduled`
-                      : w > firstPendingWeek
-                        ? `Week ${w} — Click to schedule meeting date & time in advance`
-                        : `Active Week ${w}`
-              }
-            >
-              Week {w}
-              {isDone && (
-                <span className="module-tab-status" aria-label="completed">
-                  {" "}
-                  ✓
-                </span>
-              )}
-              {isMissed && (
-                <span className="module-tab-status" aria-label="missed">
-                  {" "}
-                  ⚠️
-                </span>
-              )}
-              {isScheduled && (
-                <span className="module-tab-status" aria-label="scheduled">
-                  {" "}
-                  📅
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
       <p className="muted" style={{ marginBottom: "0.75rem" }}>
-        Week {week} · {themes[week] || `Week ${week}`} ·{" "}
-        {completedSessionsCount}/12 completed
+        {tab === "Session" ? (
+          <>
+            Week {week} · {themes[week] || `Week ${week}`}
+            {weekWindow && (
+              <> · meeting due {fmtDay(weekWindow.from)} – {fmtDay(new Date(weekWindow.to.getTime() - 86400000))}</>
+            )}{" "}
+            · {completedSessionsCount}/12 completed
+          </>
+        ) : (
+          <>{tab} · {completedSessionsCount}/12 weeks completed</>
+        )}
       </p>
+      {pairSchedule.state === "behind" && (
+        <p className="notice warning" role="status">
+          Behind schedule: week{pairSchedule.missed.length > 1 ? "s" : ""}{" "}
+          {pairSchedule.missed.join(", ")} {pairSchedule.missed.length > 1 ? "are" : "is"} over
+          without a completed meeting. One meeting a week is compulsory.
+        </p>
+      )}
 
       {/* ========================================================================= */}
       {/* SESSION TAB                                                               */}

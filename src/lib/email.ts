@@ -115,19 +115,24 @@ export async function sendCandidateInviteEmail({
   role,
   employeeCode,
   customAppUrl,
+  reminder = false,
 }: {
   to: string;
   name: string;
   role: 'MENTEE' | 'MENTOR';
   employeeCode: string;
   customAppUrl?: string;
+  /** A nudge to someone added earlier who has not finished their profile. */
+  reminder?: boolean;
 }) {
   const baseUrl = getAppUrl(customAppUrl);
-  const onboardingUrl = `${baseUrl}/onboarding?emp=${encodeURIComponent(employeeCode)}`;
-  const loginUrl = `${baseUrl}/login?emp=${encodeURIComponent(employeeCode)}`;
+  // Sign-in is the usual hr.rdcc.ai employee sign-in, so the link needs no code.
+  const onboardingUrl = `${baseUrl}/onboarding`;
   const roleLabel = role === 'MENTEE' ? 'Young Engineer (Mentee)' : 'Leader / Manager (Mentor)';
 
-  const subject = `[Margdarshan] You Have Been Added as ${role === 'MENTEE' ? 'a Mentee' : 'a Mentor'} — Login & Complete Your Profile`;
+  const subject = reminder
+    ? `[Margdarshan] Reminder: please complete your mentoring profile`
+    : `[Margdarshan] You Have Been Added as ${role === 'MENTEE' ? 'a Mentee' : 'a Mentor'} — Login & Complete Your Profile`;
   const html = `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
       <div style="background-color: #0f172a; padding: 16px; border-radius: 6px; text-align: center; margin-bottom: 20px;">
@@ -142,7 +147,7 @@ export async function sendCandidateInviteEmail({
       <div style="background-color: #f8fafc; border-left: 4px solid #0f172a; padding: 12px 16px; margin: 20px 0; border-radius: 4px;">
         <p style="margin: 0 0 6px 0; font-size: 13px; font-weight: bold; color: #0f172a;">Getting Started:</p>
         <ol style="margin: 0; padding-left: 20px; font-size: 13px; color: #334155;">
-          <li>Use the link below to sign in to the Margdarshan portal.</li>
+          <li>Open the link below and sign in with your usual hr.rdcc.ai employee sign-in.</li>
           <li>Review and select your primary <strong>Competency Framework</strong> focus areas and career goals.</li>
           <li>Complete the quick 5-question <strong>DISC Behavioral Reflection</strong>.</li>
         </ol>
@@ -155,9 +160,8 @@ export async function sendCandidateInviteEmail({
       </div>
 
       <p style="font-size: 12px; color: #64748b;">
-        Direct personalized login link:<br/>
-        <a href="${onboardingUrl}" style="color: #2563eb;">${onboardingUrl}</a><br/>
-        Standard portal login page: <a href="${loginUrl}" style="color: #2563eb;">${loginUrl}</a>
+        Your profile must be complete before HR can pair you.<br/>
+        <a href="${onboardingUrl}" style="color: #2563eb;">${onboardingUrl}</a>
       </p>
 
       <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
@@ -467,7 +471,7 @@ export async function sendWeeklyReminderEmail({
   customAppUrl?: string;
 }) {
   const baseUrl = getAppUrl(customAppUrl);
-  const workspaceUrl = `${baseUrl}/space/${encodeURIComponent(pairId)}?emp=${encodeURIComponent(employeeCode)}`;
+  const workspaceUrl = `${baseUrl}/space/${encodeURIComponent(pairId)}`;
 
   const subject = `[Margdarshan Reminder] Week ${weekNumber} Mentoring Session Pending (${counterpartName})`;
   const html = `
@@ -525,3 +529,35 @@ export async function sendWeeklyReminderEmail({
   });
 }
 
+
+const escapeHtml = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/**
+ * A short notice to the programme administrators (ADMIN_EMAILS), for example
+ * when a mentor or mentee declines a pair. Plain lines, escaped.
+ */
+export async function sendAdminNotice({
+  subject,
+  lines,
+  linkPath,
+}: {
+  subject: string;
+  lines: string[];
+  /** Page to open, under the app, e.g. "/pairing". */
+  linkPath?: string;
+}) {
+  const recipients = (process.env.ADMIN_EMAILS || "")
+    .split(/[,;\s]+/)
+    .map((e) => e.trim())
+    .filter(Boolean);
+  if (!recipients.length) return null;
+  const url = linkPath ? `${getAppUrl()}${linkPath}` : null;
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <h2 style="margin: 0 0 12px 0; font-size: 18px;">Margdarshan</h2>
+      ${lines.map((l) => `<p style="margin: 0 0 8px 0;">${escapeHtml(l)}</p>`).join("")}
+      ${url ? `<p style="margin-top: 16px;"><a href="${url}" style="color: #2563eb;">${url}</a></p>` : ""}
+    </div>`;
+  return deliverMail({ to: recipients.join(", "), subject: `[Margdarshan] ${subject}`, html, label: `Admin notice (${subject})` });
+}

@@ -32,6 +32,15 @@ export async function createPair(
     mentee.role !== "MENTEE"
   )
     throw new AccessError(400, "Choose an active mentor and mentee.");
+  // Only people HR added to the programme, and only once both have finished
+  // their profile and DISC (Dr Bhoon, 2026-11-29: required before pairing).
+  if (!mentor.enrolledAt || !mentee.enrolledAt)
+    throw new AccessError(400, "Both must be in the programme (Employees).");
+  if (!mentor.discStyle || !mentee.discStyle)
+    throw new AccessError(
+      409,
+      `${!mentee.discStyle ? mentee.name : mentor.name} has not completed their profile yet.`,
+    );
   if (
     await tx.mentoringPair.count({
       where: { menteeCode, status: { in: [...openStatuses] } },

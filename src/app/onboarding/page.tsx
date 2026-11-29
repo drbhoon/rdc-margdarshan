@@ -277,7 +277,7 @@ function ProfileForm({
           subtitle: "Here is what you need to do next:",
           steps: [
             "Your DISC communication style has been saved to your profile.",
-            "Next Step: Go to your Dashboard / My Space to view your mentoring pair, accept your pairing invitation, and start Week 1.",
+            "Your profile is complete. HR will now pair you; you will get an e-mail, and you accept the pairing on your Dashboard. Week 1 starts once you both have accepted.",
             'Click "OK" below to proceed to the Dashboard.',
           ],
           onOk: () => {
@@ -306,7 +306,7 @@ function ProfileForm({
           subtitle: "Here is what you need to do next:",
           steps: [
             "Both your profile details and DISC reflection are complete.",
-            "Next Step: Proceed to your Dashboard / My Space to accept your pairing invitation and begin your 12-week mentoring sessions.",
+            "Your Dashboard shows what to do next: wait for HR to pair you, accept a pairing, or open this week's meeting.",
             'Click "OK" below to proceed to the Dashboard.',
           ],
           onOk: () => {

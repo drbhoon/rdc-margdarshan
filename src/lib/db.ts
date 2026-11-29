@@ -34,6 +34,8 @@ export async function ensureDatabaseSchema() {
           'ALTER TABLE "Session" ADD COLUMN IF NOT EXISTS "mentorComments" TEXT;',
           'ALTER TABLE "Session" ADD COLUMN IF NOT EXISTS "meetingNotes" TEXT;',
           'ALTER TABLE "Session" ADD COLUMN IF NOT EXISTS "transcriptionNotes" TEXT;',
+          // Also a migration; here for the Railway test bed, which does not run them.
+          'ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "enrolledAt" TIMESTAMP(3);',
         ];
 
         for (const sql of columns) {

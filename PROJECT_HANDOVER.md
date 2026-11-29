@@ -32,6 +32,30 @@ section wins.
   (platform `.env` `MARGDARSHAN_ADMIN_EMAILS`).
 - Deploy: `cd ~/projects/rdc-hr && ./scripts/deploy.sh margdarshan`.
 
+### The flow (rework of 2026-11-29, Dr Bhoon's decisions)
+1. **Employees** (HR): pick people from the Employee Master (active on-roll,
+   company e-mail; admins excluded), as Mentor (capacity, default 2) or
+   Mentee. Adding sets `Employee.enrolledAt` and e-mails "complete your
+   profile". Signing in no longer makes anyone a mentee.
+2. Each person completes profile + DISC (`/onboarding`). Required before pairing.
+3. **Pairing** (HR): mentors offered best match first, only with a complete
+   profile and a free place. Both must accept on their Dashboard; a decline
+   e-mails ADMIN_EMAILS and puts both back on Pairing.
+4. Weeks: the clock starts when both have accepted; week N = 7 days. A week
+   counts only when the **mentor** marks it Completed; behind = any past week
+   not completed (`src/lib/schedule.ts`, the single source of that rule).
+5. Reminders: automatic, Mondays from 09:00 IST, once per week, only with
+   `REMINDERS_ENABLED=1` (`src/lib/reminders.ts`, `src/instrumentation.ts`).
+6. **Reports** (left menu): Pairs (with leaver flag and End pair),
+   Unmatched, On schedule, Behind schedule, Conversation history (Q&A,
+   mentor comments, minutes; never transcripts, journals or Ask Coach).
+   Every report downloads as Excel with the same rows.
+
+**Standing UI rule:** no tabs in the page body. Navigation lives in
+`src/components/AppShell.tsx`: left menu on desktop, bottom bar + sheet on a
+phone; inside a pair, the weeks are in the menu (desktop) or a top drop-down
+(phone), driven by `?week=` / `?view=`.
+
 ---
 
 ## 1. Executive Summary & Purpose

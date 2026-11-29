@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { sendAdminNotice } from "@/lib/email";
 import { getSession } from "@/lib/auth";
 import {
   protectedRoute,
@@ -17,11 +19,13 @@ export const POST = protectedRoute(
     if (!["ACCEPT", "DECLINE"].includes(body.action))
       throw new AccessError(400, "Invalid response.");
     const result = await pairWrite(pairId, user, async (tx, pair) => {
+      // Both must accept for themselves (Dr Bhoon, 2026-11-29). HR cancels or
+      // ends a pair from the Pairing page or the Pairs report instead.
       const mentor = pair.mentorCode === user.employeeCode,
         mentee = pair.menteeCode === user.employeeCode,
-        isAdmin = user.role === "ADMIN";
-      if (!mentor && !mentee && !isAdmin)
-        throw new AccessError(403, "Only the mentor, mentee, or administrator can respond.");
+        isAdmin = false;
+      if (!mentor && !mentee)
+        throw new AccessError(403, "Only the mentor or the mentee can accept or decline.");
       if (!["PROPOSED", "PENDING_ACCEPTANCE", "ACCEPTED"].includes(pair.status))
         throw new AccessError(
           409,
@@ -69,6 +73,28 @@ export const POST = protectedRoute(
       });
       return result;
     });
+    if (body.action === "DECLINE") {
+      // Both return to the unpaired list on their own (a declined pair is not
+      // open); HR is told so they can pair them again.
+      try {
+        const p = await prisma.mentoringPair.findUnique({
+          where: { id: pairId },
+          include: { mentor: true, mentee: true },
+        });
+        if (p)
+          await sendAdminNotice({
+            subject: `${user.name} declined a pair`,
+            lines: [
+              `${user.name} declined the pairing of mentor ${p.mentor.name} with mentee ${p.mentee.name}.`,
+              `Reason given: ${p.declineReason?.trim() || "none"}.`,
+              "Both are back on the Pairing page, ready to be paired again.",
+            ],
+            linkPath: "/pairing",
+          });
+      } catch (err) {
+        console.error("[respond] decline notice failed:", err instanceof Error ? err.message : err);
+      }
+    }
     return NextResponse.json({ success: true, status: result.status });
   },
 );

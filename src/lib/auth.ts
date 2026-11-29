@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { corporateEmail, effectiveRole } from "./auth-policy";
+import { masterByEmail, type MasterPerson } from "./master";
 export const SESSION_COOKIE =
   process.env.NODE_ENV === "production"
     ? "__Host-margdarshan-session"
@@ -75,32 +76,6 @@ const findByEmail = (email: string) =>
     where: { email: { equals: email, mode: "insensitive" } },
   });
 
-interface MasterPerson {
-  employee_code: string;
-  employee_name: string;
-  designation: string | null;
-  location: string | null;
-  official_email_id: string | null;
-}
-
-/** The person with this official e-mail in the portal's Employee Master. */
-async function masterPerson(email: string): Promise<MasterPerson | null> {
-  const url = (process.env.MASTER_API_URL || "").replace(/\/$/, "");
-  const key = process.env.MASTER_API_KEY || "";
-  if (!url || !key) throw new Error("MASTER_API_URL and MASTER_API_KEY must be set");
-  const res = await fetch(
-    `${url}/api/master/employees?fields=picker&email=${encodeURIComponent(email)}`,
-    { headers: { "x-master-key": key }, cache: "no-store", signal: AbortSignal.timeout(10000) },
-  );
-  if (!res.ok) throw new Error(`Employee master answered ${res.status}`);
-  const { employees } = (await res.json()) as { employees: MasterPerson[] };
-  const matches = (employees || []).filter(
-    (e) => corporateEmail(e.official_email_id) === email,
-  );
-  // Two master records on one address: not ours to guess between.
-  return matches.length === 1 ? matches[0] : null;
-}
-
 /**
  * First visit of someone HR has not added yet: their Margdarshan record is
  * made from the Employee Master, with the master's employee code and name, so
@@ -110,7 +85,7 @@ async function masterPerson(email: string): Promise<MasterPerson | null> {
 async function provisionFromMaster(email: string) {
   let person: MasterPerson | null;
   try {
-    person = await masterPerson(email);
+    person = await masterByEmail(email);
   } catch (err) {
     console.error("[auth] employee master lookup failed:", err instanceof Error ? err.message : err);
     return null;

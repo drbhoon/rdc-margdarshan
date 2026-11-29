@@ -1,104 +1,73 @@
-import { NextRequest, NextResponse } from "next/server";
-import { prisma, ensureDatabaseSchema } from "@/lib/db";
+// A mentor's or mentee's dashboard: am I in the programme, is my profile
+// done, my pairs (with what this week needs) and my open action items.
+// Administrators use /api/admin/overview instead.
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { protectedRoute } from "@/lib/access";
-import { effectiveRole } from "@/lib/auth-policy";
-import { ensureDemoData } from "@/lib/demo-data";
+import { schedule, WEEKS } from "@/lib/schedule";
 
-export const GET = protectedRoute(async (_req: NextRequest) => {
-  await ensureDatabaseSchema();
+export const GET = protectedRoute(async () => {
   const user = (await getSession())!;
+  const me = await prisma.employee.findUniqueOrThrow({ where: { employeeCode: user.employeeCode } });
 
-  let pairs = await prisma.mentoringPair.findMany({
-    where:
-      user.role === "ADMIN"
-        ? {}
-        : {
-            OR: [
-              { menteeCode: user.employeeCode },
-              { mentorCode: user.employeeCode },
-            ],
-          },
+  const pairs = await prisma.mentoringPair.findMany({
+    where: {
+      OR: [{ menteeCode: user.employeeCode }, { mentorCode: user.employeeCode }],
+      status: { not: "DECLINED" },
+    },
     include: {
-      mentor: { omit: { googleSubject: true } },
-      mentee: { omit: { googleSubject: true } },
-      cohort: true,
-      sessions: {
-        orderBy: { weekNumber: "asc" },
-        include: { actionItems: true },
-      },
-      surveys: true,
+      mentor: { select: { name: true, designation: true, location: true } },
+      mentee: { select: { name: true, designation: true, location: true } },
+      sessions: { select: { weekNumber: true, status: true, scheduledTime: true, updatedAt: true } },
     },
     orderBy: { createdAt: "desc" },
   });
 
-  if (user.role === "ADMIN") {
-    let [cohorts, employees, allSurveys, legacyNotes] = await Promise.all([
-      prisma.cohort.findMany({ orderBy: { startDate: "desc" } }),
-      prisma.employee.findMany({ orderBy: { name: "asc" } }),
-      prisma.surveyFeedback.findMany(),
-      prisma.privateNote.findMany({
-        where: { pairId: null },
-        orderBy: { createdAt: "desc" },
-      }),
-    ]);
-
-    // If the database is completely empty or missing seed records, self-heal immediately
-    // Sample people only where asked for (DEMO_MODE=true). On hr.rdcc.ai the
-    // first administrator to open a new, empty programme must see it empty,
-    // not ten invented employees.
-    if (process.env.DEMO_MODE === "true" && (employees.length === 0 || pairs.length === 0)) {
-      try {
-        await ensureDemoData();
-        [cohorts, employees, allSurveys, legacyNotes] = await Promise.all([
-          prisma.cohort.findMany({ orderBy: { startDate: "desc" } }),
-          prisma.employee.findMany({ orderBy: { name: "asc" } }),
-          prisma.surveyFeedback.findMany(),
-          prisma.privateNote.findMany({
-            where: { pairId: null },
-            orderBy: { createdAt: "desc" },
-          }),
-        ]);
-        pairs = await prisma.mentoringPair.findMany({
-          include: {
-            mentor: { omit: { googleSubject: true } },
-            mentee: { omit: { googleSubject: true } },
-            cohort: true,
-            sessions: {
-              orderBy: { weekNumber: "asc" },
-              include: { actionItems: true },
-            },
-            surveys: true,
-          },
-          orderBy: { createdAt: "desc" },
-        });
-      } catch (seedErr) {
-        console.warn("Auto seed notice:", seedErr);
-      }
-    }
-
-    const allEmployees = employees.map(
-      ({ googleSubject: _googleSubject, ...e }) => ({
-        ...e,
-        role: effectiveRole({ ...e, googleSubject: _googleSubject }),
-      }),
-    );
-
-    return NextResponse.json({
-      pairs,
-      cohorts,
-      allEmployees,
-      allSurveys,
-      legacyNotes,
-      totalMentees: allEmployees.filter((e) => e.role === "MENTEE").length,
-      totalMentors: allEmployees.filter((e) => e.role === "MENTOR").length,
-    });
-  }
-
   const actionItems = await prisma.actionItem.findMany({
     where: { employeeCode: user.employeeCode, status: { not: "COMPLETED" } },
+    include: { session: { select: { pairId: true, weekNumber: true } } },
     orderBy: { dueDate: "asc" },
+    take: 20,
   });
 
-  return NextResponse.json({ pair: pairs[0] ?? null, pairs, actionItems });
+  return NextResponse.json({
+    enrolled: Boolean(me.enrolledAt),
+    profileComplete: Boolean(me.discStyle),
+    role: user.role,
+    pairs: pairs.map((p) => {
+      const asMentor = p.mentorCode === user.employeeCode;
+      const s = schedule(p);
+      const thisWeek = Math.min(s.currentWeek, WEEKS);
+      const thisSession = p.sessions.find((x) => x.weekNumber === thisWeek);
+      return {
+        id: p.id,
+        status: p.status,
+        as: asMentor ? "mentor" : "mentee",
+        counterpart: asMentor ? p.mentee : p.mentor,
+        iAccepted: Boolean(asMentor ? p.mentorAcceptedAt : p.menteeAcceptedAt),
+        otherAccepted: Boolean(asMentor ? p.menteeAcceptedAt : p.mentorAcceptedAt),
+        endReason: p.declineReason,
+        schedule: {
+          state: s.state,
+          start: s.start,
+          currentWeek: thisWeek,
+          due: s.currentDue,
+          behindBy: s.behindBy,
+          missed: s.missed,
+          completed: s.completed.length,
+          thisWeekScheduled: thisSession?.scheduledTime ?? null,
+          thisWeekDone: thisSession?.status === "COMPLETED",
+        },
+      };
+    }),
+    actionItems: actionItems.map((a) => ({
+      id: a.id,
+      title: a.title,
+      dueDate: a.dueDate,
+      status: a.status,
+      pairId: a.session?.pairId ?? null,
+      week: a.session?.weekNumber ?? null,
+    })),
+  });
 });

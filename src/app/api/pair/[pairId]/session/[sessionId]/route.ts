@@ -393,6 +393,10 @@ export const PUT = protectedRoute(
           throw new AccessError(400, "Invalid session status.");
 
         if (body.status === "COMPLETED") {
+          // Only the mentor's word counts for the one-meeting-a-week rule
+          // (Dr Bhoon, 2026-11-29).
+          if (user.employeeCode !== pair.mentorCode && user.role !== "ADMIN")
+            throw new AccessError(403, "Only the mentor can mark a week as completed.");
           const effectiveScheduledTime =
             data.scheduledTime !== undefined
               ? data.scheduledTime

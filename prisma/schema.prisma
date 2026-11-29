@@ -17,6 +17,9 @@ model Employee {
   role             Role               @default(MENTEE)
   googleSubject    String?            @unique
   isActive         Boolean            @default(true)
+  // Set when HR adds the person to the programme from the Employee Master.
+  // Null: someone who only opened the app (an admin, or a curious visitor).
+  enrolledAt       DateTime?
   authSessions     AuthSession[]
   
   // Profile Setup
