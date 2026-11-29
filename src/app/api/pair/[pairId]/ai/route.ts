@@ -109,7 +109,9 @@ export const POST = protectedRoute(
       `**RDC Operational Mentor Tip:** Encourage ${reservation.menteeName} to propose their own solutions before giving instructions. Reinforce SARTAJ safety discipline and quality standards (slump test, cube casting, dispatch coordination).`;
 
     let mode = "GUIDED_PROMPT";
-    const key = process.env.GEMINI_API_KEY;
+    // The platform's shared OpenAI key (hr.rdcc.ai .env OPENAI_API_KEY). Blank:
+    // the guided GROW prompt above is the answer.
+    const key = process.env.OPENAI_API_KEY?.trim();
 
     if (key) {
       try {
@@ -135,42 +137,39 @@ export const POST = protectedRoute(
           `Provide direct, professional, domain-rich coaching advice for the mentor.`;
 
         const response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" +
-            encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash") +
-            ":generateContent",
+          (process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1").replace(/\/$/, "") +
+            "/chat/completions",
           {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "x-goog-api-key": key,
+              Authorization: `Bearer ${key}`,
             },
             signal: AbortSignal.timeout(25000),
             body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: systemPrompt }],
-              },
-              contents: [
-                {
-                  role: "user",
-                  parts: [{ text: userPrompt }],
-                },
+              model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
               ],
-              generationConfig: { maxOutputTokens: 1400 },
+              max_completion_tokens: 1400,
             }),
           },
         );
 
         if (response.ok) {
           const json = await response.json();
-          const answer = json.candidates?.[0]?.content?.parts
-            ?.map((p: { text?: string }) => p.text ?? "")
-            .join("");
-          if (answer && answer.trim().length > 0) {
+          const answer: unknown = json.choices?.[0]?.message?.content;
+          if (typeof answer === "string" && answer.trim().length > 0) {
             reply = answer.trim();
             mode = "AI";
           }
+        } else {
+          // Status only: the body can echo the request.
+          console.warn("[ask-coach] OpenAI answered", response.status);
         }
-      } catch {
+      } catch (err) {
+        console.warn("[ask-coach] OpenAI request failed:", err instanceof Error ? err.message : err);
         /* Guided domain-specific prompt remains available */
       }
     }
