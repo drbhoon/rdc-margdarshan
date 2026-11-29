@@ -7,7 +7,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# npm install, not npm ci: package-lock.json is written on Windows and lacks
+# Linux-only optional packages (@emnapi/*), which npm ci refuses outright.
+# It still installs the locked versions. Same as the LMS image.
+RUN npm install --no-audit --no-fund
 
 FROM deps AS build
 WORKDIR /app
