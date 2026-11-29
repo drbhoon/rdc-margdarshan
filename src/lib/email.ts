@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { BASE_PATH } from './base-path';
 
 function cleanEnv(key: string): string | undefined {
   const val = process.env[key]?.trim();
@@ -27,7 +28,13 @@ function normalizePublicUrl(raw?: string): string | null {
   }
 }
 
+// Where links in e-mails point: the site plus this app's prefix, e.g.
+// https://hr.rdcc.ai/margdarshan.
 export function getAppUrl(customAppUrl?: string): string {
+  return siteUrl(customAppUrl) + BASE_PATH;
+}
+
+function siteUrl(customAppUrl?: string): string {
   return (
     normalizePublicUrl(cleanEnv('APP_URL')) ||
     normalizePublicUrl(cleanEnv('NEXTAUTH_URL')) ||

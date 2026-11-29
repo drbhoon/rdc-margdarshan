@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 import {
   useCallback,
   useEffect,
@@ -381,7 +382,7 @@ function SessionEditor({
   const syncMyTranscriptSilently = async (textToSave: string) => {
     if (!textToSave.trim()) return;
     try {
-      await fetch(`/api/pair/${pair.id}/session/${record.id}`, {
+      await fetch(`${BASE_PATH}/api/pair/${pair.id}/session/${record.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -412,7 +413,7 @@ function SessionEditor({
         : parsedSavedTranscript.mentee || parsedSavedTranscript.legacy;
 
       const res = await fetch(
-        `/api/pair/${pair.id}/session/${record.id}/summarize`,
+        `${BASE_PATH}/api/pair/${pair.id}/session/${record.id}/summarize`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2871,7 +2872,7 @@ export default function MentoringSpace() {
   const initializedPairWeekRef = useRef<string>("");
 
   const reload = useCallback(async () => {
-    const res = await fetch("/api/pair/" + pairId, { cache: "no-store" });
+    const res = await fetch(BASE_PATH + "/api/pair/" + pairId, { cache: "no-store" });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || "Unable to load records.");
     setData(json);
@@ -2894,7 +2895,7 @@ export default function MentoringSpace() {
     if (!user) return;
     let active = true;
     const sync = (isInitial: boolean) => {
-      fetch("/api/pair/" + pairId, { cache: "no-store" })
+      fetch(BASE_PATH + "/api/pair/" + pairId, { cache: "no-store" })
         .then(async (res) => {
           const json = await res.json();
           if (!res.ok) throw new Error(json.error || "Unable to load records.");
@@ -2948,7 +2949,7 @@ export default function MentoringSpace() {
     setNotice("");
     setLastActionPath(path);
     try {
-      const res = await fetch("/api/pair/" + pairId + path, {
+      const res = await fetch(BASE_PATH + "/api/pair/" + pairId + path, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -3405,7 +3406,7 @@ export default function MentoringSpace() {
             onClick={() => {
               setTab(t);
               if (t === "Journey")
-                void fetch("/api/pair/" + pairId + "/history")
+                void fetch(BASE_PATH + "/api/pair/" + pairId + "/history")
                   .then(async (r) => {
                     const j = await r.json();
                     if (!r.ok) throw new Error(j.error);

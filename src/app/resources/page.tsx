@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { BookOpen } from "lucide-react";
@@ -23,7 +24,7 @@ export default function Resources() {
     [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/resources");
+    const r = await fetch(BASE_PATH + "/api/resources");
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     setResources(j.resources);
@@ -38,7 +39,7 @@ export default function Resources() {
     setBusy(true);
     setError("");
     try {
-      const r = await fetch("/api/resources", {
+      const r = await fetch(BASE_PATH + "/api/resources", {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

@@ -1,0 +1,15 @@
+.git
+.next
+node_modules
+.env*
+!.env.example
+# Real data and working files: never into an image.
+.private-backups
+.deployment-artifact*
+audit
+User Resources
+*.docx
+*.pdf
+*.dump
+*.tsbuildinfo
+src/generated

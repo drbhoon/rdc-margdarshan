@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 
 import {
   BookOpen,
@@ -94,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const brand = (
     <Link className="brand" href="/dashboard">
       <Image
-        src="/brand/rdc-logo.jpeg"
+        src={BASE_PATH + "/brand/rdc-logo.jpeg"}
         alt="RDC logo"
         width={72}
         height={44}

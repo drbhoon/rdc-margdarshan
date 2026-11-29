@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 
 import Image from "next/image";
 import { Suspense, useState, type FormEvent } from "react";
@@ -61,7 +62,7 @@ function LoginContent() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(BASE_PATH + "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: identifier.trim() }),
@@ -97,7 +98,7 @@ function LoginContent() {
         <div>
           <div className="login-brand">
             <Image
-              src="/brand/rdc-logo.jpeg"
+              src={BASE_PATH + "/brand/rdc-logo.jpeg"}
               alt="RDC logo"
               width={104}
               height={64}
@@ -117,7 +118,7 @@ function LoginContent() {
         </div>
         <figure className="hero-photo">
           <Image
-            src="/images/rdc-transit-mixer-mentoring.jpg"
+            src={BASE_PATH + "/images/rdc-transit-mixer-mentoring.jpg"}
             alt="RDC Concrete mentor and young engineer learning at a concrete site"
             width={1000}
             height={700}
@@ -179,7 +180,7 @@ function LoginContent() {
           </div>
 
           <div className="form">
-            <a href="/api/auth/google" className="button secondary">
+            <a href={BASE_PATH + "/api/auth/google"} className="button secondary">
               <svg
                 width="18"
                 height="18"

@@ -6,6 +6,34 @@
 
 ---
 
+## 0. Production is hr.rdcc.ai/margdarshan (2026-11-29) — read this first
+
+Production runs as the `margdarshan` service of `drbhoon/rdc-hr-platform` on the
+company Azure server, not on Railway (Railway is a test bed only). Several
+sections below describe the older Railway setup; where they disagree, this
+section wins.
+
+- **Sign-in is the portal's**, not this app's. nginx checks the portal's
+  employee sign-in (active on-roll employee) and passes `X-Auth-Email`; the app
+  trusts it only with `TRUST_PROXY_AUTH=1` (`src/lib/auth.ts`). The app's own
+  `/api/auth/login`, `demo-login` and Google routes answer 404 there.
+  (`/api/auth/login` signs anyone in from an e-mail, employee code or name
+  alone, with no password: never expose it on a real deployment.)
+- **People come from the Employee Master.** A first-time visitor's record is
+  created from `MASTER_API_URL/api/master/employees` with the master's employee
+  code, name, designation and location. Someone signed in but not in the master
+  sees a "contact HR" page (403 `not_registered`), never a redirect loop.
+- **basePath `/margdarshan`** (`BASE_PATH` build arg). `<Link>`/`router` add it
+  themselves; `fetch`, `<img src>` and hand-built URLs must use `BASE_PATH`
+  from `src/lib/base-path.ts`.
+- **Schema** is applied by `prisma migrate deploy` on container start
+  (`scripts/start.sh`). Fresh database, no Railway data.
+- `DEMO_MODE=false`: no sample people are seeded. Admins: `ADMIN_EMAILS`
+  (platform `.env` `MARGDARSHAN_ADMIN_EMAILS`).
+- Deploy: `cd ~/projects/rdc-hr && ./scripts/deploy.sh margdarshan`.
+
+---
+
 ## 1. Executive Summary & Purpose
 
 **Margdarshan (मार्गदर्शन)** is a production full-stack corporate engineering mentoring platform custom-built for **RDC** (industrial manufacturing / ready-mix concrete plant operations).

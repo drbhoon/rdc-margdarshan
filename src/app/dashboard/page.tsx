@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -168,7 +169,7 @@ export default function Dashboard() {
   } | null>(null);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/dashboard", { cache: "no-store" });
+    const response = await fetch(BASE_PATH + "/api/dashboard", { cache: "no-store" });
     const json = await response.json();
     if (!response.ok) throw new Error(json.error || "Dashboard unavailable.");
     setData(json);
@@ -184,7 +185,7 @@ export default function Dashboard() {
     setError("");
     setMessage("");
     try {
-      const res = await fetch("/api/admin/match");
+      const res = await fetch(BASE_PATH + "/api/admin/match");
       const json = await res.json();
       if (!res.ok)
         throw new Error(
@@ -221,7 +222,7 @@ export default function Dashboard() {
     setError("");
     setMessage("");
     try {
-      const res = await fetch("/api/admin/match", {
+      const res = await fetch(BASE_PATH + "/api/admin/match", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pairings }),
@@ -248,7 +249,7 @@ export default function Dashboard() {
     setMessage("");
     setActionSection(section);
     try {
-      const res = await fetch(path, {
+      const res = await fetch(BASE_PATH + path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -337,11 +338,11 @@ export default function Dashboard() {
 
   function getCandidateLink(employeeCode: string) {
     if (typeof window !== "undefined") {
-      return `${window.location.origin}/onboarding?emp=${encodeURIComponent(
+      return `${window.location.origin}${BASE_PATH}/onboarding?emp=${encodeURIComponent(
         employeeCode,
       )}`;
     }
-    return `/onboarding?emp=${encodeURIComponent(employeeCode)}`;
+    return `${BASE_PATH}/onboarding?emp=${encodeURIComponent(employeeCode)}`;
   }
 
   function copyToClipboard(text: string, codeId: string) {
@@ -362,7 +363,7 @@ export default function Dashboard() {
     const text = candidatesList
       .map(
         (emp) =>
-          `[${emp.role}] ${emp.name} (ID: ${emp.employeeCode}) - ${emp.email}\nYou have been added as a ${emp.role} on the RDC Margdarshan Mentoring Platform.\nLogin & Complete Profile Link: ${origin}/onboarding?emp=${encodeURIComponent(emp.employeeCode)}`,
+          `[${emp.role}] ${emp.name} (ID: ${emp.employeeCode}) - ${emp.email}\nYou have been added as a ${emp.role} on the RDC Margdarshan Mentoring Platform.\nLogin & Complete Profile Link: ${origin}${BASE_PATH}/onboarding?emp=${encodeURIComponent(emp.employeeCode)}`,
       )
       .join("\n\n");
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -389,8 +390,8 @@ export default function Dashboard() {
         rec.role === "MENTOR"
           ? "Leader / Manager (Mentor)"
           : "Young Engineer (Mentee)";
-      const onboardingUrl = `${origin}/onboarding?emp=${encodeURIComponent(rec.employeeCode)}`;
-      const loginUrl = `${origin}/login?emp=${encodeURIComponent(rec.employeeCode)}`;
+      const onboardingUrl = `${origin}${BASE_PATH}/onboarding?emp=${encodeURIComponent(rec.employeeCode)}`;
+      const loginUrl = `${origin}${BASE_PATH}/login?emp=${encodeURIComponent(rec.employeeCode)}`;
       const subject = `[Margdarshan] You Have Been Added as ${rec.role === "MENTOR" ? "a Mentor" : "a Mentee"} — Login & Complete Your Profile`;
       const body = [
         `Dear ${rec.name},`,
@@ -413,7 +414,7 @@ export default function Dashboard() {
 
     copyAllLinks();
     const bccList = recipients.map((r) => r.email).join(",");
-    const loginUrl = `${origin}/login`;
+    const loginUrl = `${origin}${BASE_PATH}/login`;
     const subject =
       "[Margdarshan] You Have Been Added as a Mentor / Mentee — Login & Complete Your Profile";
     const body = [
@@ -441,7 +442,7 @@ export default function Dashboard() {
     setError("");
     setMessage("");
     try {
-      const res = await fetch("/api/admin/candidates", {
+      const res = await fetch(BASE_PATH + "/api/admin/candidates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -2007,7 +2008,7 @@ export default function Dashboard() {
               setMessage("");
               setReminderReport(null);
               try {
-                const res = await fetch("/api/admin/weekly-reminders", {
+                const res = await fetch(BASE_PATH + "/api/admin/weekly-reminders", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({

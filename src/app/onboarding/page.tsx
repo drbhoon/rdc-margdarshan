@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -248,7 +249,7 @@ function ProfileForm({
         };
     try {
       const r = await fetch(
-        assessment ? "/api/disc/generate" : "/api/employee/profile",
+        BASE_PATH + (assessment ? "/api/disc/generate" : "/api/employee/profile"),
         {
           method: assessment ? "POST" : "PUT",
           headers: { "Content-Type": "application/json" },

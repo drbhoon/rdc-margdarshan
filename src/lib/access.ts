@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma, ensureDatabaseSchema } from "@/lib/db";
 import { getSession, type UserSession } from "@/lib/auth";
 import { appOrigin } from "@/lib/auth-policy";
+import { BASE_PATH } from "@/lib/base-path";
 import type { Prisma } from "@/generated/prisma/client";
 export class AccessError extends Error {
   constructor(
@@ -32,9 +33,15 @@ export function protectedRoute<Args extends unknown[]>(
       if (!user)
         throw new AccessError(
           401,
-          "Please sign in with your RDC Google account.",
+          "Please sign in to hr.rdcc.ai again.",
         );
-      const path = new URL(req.url).pathname;
+      // The route path WITHOUT the /margdarshan prefix. Every check below
+      // (admin-only, pair membership, off record) matches on "/api/...", so a
+      // path still carrying the prefix would match none of them and silently
+      // let the request through.
+      let path = req.nextUrl.pathname;
+      if (BASE_PATH && (path === BASE_PATH || path.startsWith(BASE_PATH + "/")))
+        path = path.slice(BASE_PATH.length) || "/";
       if (path.startsWith("/api/admin/") && user.role !== "ADMIN")
         throw new AccessError(403, "Administrator access required.");
       const writing = !["GET", "HEAD", "OPTIONS"].includes(req.method);

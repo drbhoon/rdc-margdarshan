@@ -1,4 +1,5 @@
 "use client";
+import { BASE_PATH } from "@/lib/base-path";
 
 import { useEffect, useState } from "react";
 import { FolderArchive } from "lucide-react";
@@ -51,7 +52,7 @@ export default function AdminRecords() {
   useEffect(() => {
     if (user?.role !== "ADMIN") return;
     let active = true;
-    fetch("/api/admin/records")
+    fetch(BASE_PATH + "/api/admin/records")
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error);

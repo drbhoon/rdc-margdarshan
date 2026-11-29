@@ -44,7 +44,10 @@ export const GET = protectedRoute(async (_req: NextRequest) => {
     ]);
 
     // If the database is completely empty or missing seed records, self-heal immediately
-    if (employees.length === 0 || pairs.length === 0) {
+    // Sample people only where asked for (DEMO_MODE=true). On hr.rdcc.ai the
+    // first administrator to open a new, empty programme must see it empty,
+    // not ten invented employees.
+    if (process.env.DEMO_MODE === "true" && (employees.length === 0 || pairs.length === 0)) {
       try {
         await ensureDemoData();
         [cohorts, employees, allSurveys, legacyNotes] = await Promise.all([

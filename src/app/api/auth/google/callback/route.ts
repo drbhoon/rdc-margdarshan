@@ -14,8 +14,11 @@ import {
   isAdminEmail,
   validGoogleIdentity,
 } from "@/lib/auth-policy";
-import { SESSION_COOKIE, SESSION_SECONDS, tokenHash } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_SECONDS, proxyAuth, tokenHash } from "@/lib/auth";
 export async function GET(req: NextRequest) {
+  // hr.rdcc.ai signs people in through the portal (see lib/auth.ts); this
+  // app's own sign-in would let anyone in under any name, so it is not there.
+  if (proxyAuth()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const origin = appOrigin(req.nextUrl.origin);
   let response: NextResponse;
   try {

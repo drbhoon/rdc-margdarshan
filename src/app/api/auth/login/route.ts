@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, ensureDatabaseSchema } from "@/lib/db";
 import { randomToken } from "@/lib/google-oauth";
-import { SESSION_COOKIE, SESSION_SECONDS, tokenHash } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_SECONDS, proxyAuth, tokenHash } from "@/lib/auth";
 import { corporateEmail, effectiveRole, isAdminEmail } from "@/lib/auth-policy";
 
 export async function POST(req: NextRequest) {
+  // hr.rdcc.ai signs people in through the portal (see lib/auth.ts); this
+  // app's own sign-in would let anyone in under any name, so it is not there.
+  if (proxyAuth()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   try {
     await ensureDatabaseSchema();
     const body = await req.json();
